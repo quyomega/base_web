@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { contentStatusLabel, type Content, type ContentInput, type ContentStatus } from '../domain/content';
 import type { ContentUseCases } from '../application/content-use-cases';
-import { Button } from '../../../shared/ui';
+import { Button, Modal } from '../../../shared/components';
 
 const emptyForm: ContentInput = {
   title: '',
@@ -97,9 +97,7 @@ export function ContentPage({ useCases }: { useCases: ContentUseCases }) {
         <div className="panel-footer">Hiển thị {filteredItems.length} / {items.length} bài viết <span>Lưu trên thiết bị này</span></div>
       </section>
 
-      {modalOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }}>
-        <section aria-labelledby="content-modal-title" aria-modal="true" className="modal" role="dialog">
-          <header className="modal-heading"><h2 id="content-modal-title">{editing ? 'Chỉnh sửa bài viết' : 'Tạo bài viết'}</h2><button aria-label="Đóng" className="modal-close" onClick={() => setModalOpen(false)} type="button"><i className="fa-solid fa-xmark" aria-hidden="true" /></button></header>
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Chỉnh sửa bài viết' : 'Tạo bài viết'}>
           <form className="content-form" onSubmit={(event) => void handleSubmit(event)}>
             <label>Tiêu đề<input maxLength={120} onChange={(event) => setForm({ ...form, title: event.target.value })} required value={form.title} /></label>
             <label>Mô tả ngắn<textarea maxLength={240} onChange={(event) => setForm({ ...form, summary: event.target.value })} rows={3} value={form.summary} /></label>
@@ -107,8 +105,7 @@ export function ContentPage({ useCases }: { useCases: ContentUseCases }) {
             <label>Trạng thái<select onChange={(event) => setForm({ ...form, status: event.target.value as ContentStatus })} value={form.status}><option value="draft">Bản nháp</option><option value="published">Đã xuất bản</option><option value="archived">Đã lưu trữ</option></select></label>
             <footer className="form-actions"><Button onClick={() => setModalOpen(false)} type="button">Hủy</Button><Button type="submit" variant="primary">Lưu bài viết</Button></footer>
           </form>
-        </section>
-      </div>}
+      </Modal>
     </section>
   );
 }

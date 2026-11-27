@@ -1,0 +1,4 @@
+.button{border-radius:8px;padding:10px 14px;font-size:12px;font-weight:600}
+.button-primary{border:1px solid var(--blue);background:var(--blue);color:#fff;box-shadow:0 3px 8px #286cf626}
+.button-primary:hover{background:#1759df}
+.button-secondary{border:1px solid var(--line);background:#fff;color:#566274}

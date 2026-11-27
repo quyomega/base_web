@@ -1,0 +1,7 @@
+.modal-backdrop{position:fixed;inset:0;z-index:5;background:#12203966;display:grid;place-items:center;padding:18px}
+.modal{width:min(500px,100%);border-radius:13px;background:#fff;box-shadow:0 24px 80px #10203740}
+.modal-heading{padding:19px 21px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.modal-heading h2{font-size:16px;margin:0}
+.modal-close{border:0;background:none;color:#758194;font-size:22px}
+.modal-close i{font-size:16px}
+@media(max-width:700px){.modal{max-height:calc(100vh - 36px);overflow:auto}}

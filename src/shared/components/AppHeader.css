@@ -1,0 +1,8 @@
+.topbar{height:69px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px}
+.breadcrumb{font-size:12px;color:#8490a1}
+.breadcrumb-separator{padding:0 10px;color:#c0c8d3}
+.breadcrumb strong{color:#263448;font-weight:600}
+.notification-button{height:35px;width:35px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#657287}
+@media(max-width:1000px){.topbar{padding:0 22px}}
+@media(max-width:700px){.topbar{height:58px;padding:0 15px}}
+.topbar.p-4{padding:10px}

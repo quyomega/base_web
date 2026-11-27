@@ -1,0 +1,22 @@
+.sidebar{width:252px;background:var(--nav);color:#f6f8fb;padding:24px 16px 17px;display:flex;flex-direction:column;flex:none}
+.brand{height:35px;display:flex;align-items:center;gap:11px;padding:0 8px;color:#fff;text-decoration:none;font-size:16px;font-weight:700;letter-spacing:-.3px}
+.brand-mark{height:34px;width:34px;border-radius:11px;background:linear-gradient(145deg,#53a0ff,#2465e8);display:grid;place-items:center;font-size:16px}
+.brand-mark i{font-size:16px}
+.workspace-switcher{position:relative;margin:29px 2px 27px;padding:12px 13px;border:1px solid #2a394d;border-radius:9px;font-size:13px}
+.workspace-switcher strong{display:block;margin-top:5px}
+.workspace-caption,.nav-caption{font-size:9px;color:#7e8ca1;font-weight:700;letter-spacing:1.1px}
+.workspace-chevron{position:absolute;right:13px;top:22px;color:#92a0b3}
+.workspace-chevron i{font-size:10px}
+.nav-caption{padding:0 11px 9px}
+.navigation{display:grid;gap:4px}
+.nav-item{display:flex;align-items:center;gap:12px;min-height:41px;padding:0 11px;border:0;border-radius:8px;color:#aeb9c8;background:transparent;text-align:left;font-size:12px}
+.nav-item:hover,.nav-item.is-active{background:#202e43;color:white}
+.nav-item.is-active{box-shadow:inset 3px 0 #4d91ff}
+.nav-icon{width:18px;text-align:center;font-size:15px}
+.sidebar-footer{margin-top:auto;border-top:1px solid #29384c;padding:17px 7px 0;display:flex;align-items:center;gap:10px;font-size:11px}
+.avatar{height:34px;width:34px;border-radius:50%;display:grid;place-items:center;background:#dceaff;color:#3068ba;font-size:11px;font-weight:700}
+.sidebar-footer strong,.sidebar-footer small{display:block}
+.sidebar-footer small{color:#8b99ad;margin-top:3px}
+.more-button{margin-left:auto;border:0;background:transparent;color:#99a7b9;font-size:18px}
+@media(max-width:1000px){.sidebar{width:220px}}
+@media(max-width:700px){.sidebar{width:65px;padding:18px 8px}.brand{padding:0 6px}.brand>span:last-child,.workspace-switcher,.nav-caption,.nav-item>span:last-child,.sidebar-footer>div:last-of-type,.more-button{display:none}.nav-item{justify-content:center;padding:0}.nav-icon{font-size:16px}.sidebar-footer{justify-content:center;padding:15px 0 0}}
