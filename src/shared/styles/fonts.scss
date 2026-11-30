@@ -1,0 +1,35 @@
+// Inter is the font family used throughout the project.
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+@mixin text-style($font-size, $font-weight, $line-height) {
+  font-family: var(--font-family-base);
+  font-size: $font-size;
+  font-weight: $font-weight;
+  line-height: $line-height;
+}
+
+body {
+  @include text-style(14px, 400, 23px);
+}
+
+// Named presets follow the text<size>_<weight> convention.
+.text14_400 {
+  @include text-style(14px, 400, 23px);
+}
+
+.text14_600 {
+  @include text-style(14px, 600, 23px);
+}
+
+.text14_700 {
+  @include text-style(14px, 700, 23px);
+}
+
+.text16_400 {
+  @include text-style(16px, 400, 23px);
+}
+

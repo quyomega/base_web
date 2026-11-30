@@ -4,7 +4,7 @@ import { LoginPage } from '../modules/auth';
 import type { AuthSession } from '../modules/auth';
 import { authUseCases, contentUseCases } from './composition';
 import { DashboardPage } from '../modules/dashboard';
-import { AppHeader, AppSidebar } from '../shared/components';
+import { AppBreadcrumbs, AppHeader, AppSidebar } from '../shared/components';
 
 export function App() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -19,14 +19,15 @@ export function App() {
 }
 
 export function AdminShell({ session, onLogout }: { session: AuthSession; onLogout: () => void }) {
-  const [activePage, setActivePage] = useState('Tổng quan');
+  const [activePage, setActivePage] = useState('Danh sách khách hàng');
 
   return (
-    <div className="app-shell">
-      <AppSidebar activePage={activePage} onLogout={onLogout} onNavigate={setActivePage} user={session.user} />
+    <div className="app-shell d-flex min-vh-100">
+      <AppSidebar activePage={activePage} onNavigate={setActivePage} />
 
-      <main className="main-area">
-        <AppHeader title={activePage} />
+      <main className="main-area flex-grow-1">
+        <AppHeader user={session.user} onLogout={onLogout} />
+        <AppBreadcrumbs items={[{ label: 'Danh sách khách hàng' }, { label: 'Chi tiết khách hàng' }]} />
         {activePage === 'Tổng quan' ? (
           <DashboardPage useCases={contentUseCases} onOpenContent={() => setActivePage('Nội dung')} />
         ) : activePage === 'Nội dung' ? (

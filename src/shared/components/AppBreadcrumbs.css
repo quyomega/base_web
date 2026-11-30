@@ -1,0 +1,49 @@
+.breadcrumb-bar {
+  flex: none;
+  background: #fff;
+  border-bottom: 1px solid #dbdff1;
+}
+
+.app-breadcrumb {
+  gap: 5px;
+  min-height: 32px;
+  align-items: center;
+  margin: 0;
+  padding: 5px 10px;
+  font-size: 14px;
+  line-height: 23px;
+  --bs-breadcrumb-divider: "\f324";
+  --bs-breadcrumb-divider-color: #494968;
+}
+
+.app-breadcrumb .breadcrumb-item {
+  color: #494968;
+  font-weight: 600;
+}
+
+.app-breadcrumb .breadcrumb-item + .breadcrumb-item {
+  padding-left: 0;
+}
+
+.app-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+  padding-right: 5px;
+  color: #494968;
+  font-family: 'Font Awesome 6 Pro';
+  font-size: 8px;
+  font-weight: 900;
+}
+
+.app-breadcrumb .breadcrumb-item.active {
+  color: #7e8299;
+  font-weight: 400;
+}
+
+.app-breadcrumb .breadcrumb-item:only-child.active {
+  color: #494968;
+  font-weight: 600;
+}
+
+.app-breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+}

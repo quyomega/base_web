@@ -1,51 +1,114 @@
+import { useState } from 'react';
+import { iconAssets } from '../ui/icons';
 import './AppSidebar.css';
 
-const navigation = [
-  { label: 'Tổng quan', icon: 'fa-gauge-high' },
-  { label: 'Nội dung', icon: 'fa-file-lines' },
-  { label: 'Danh mục', icon: 'fa-layer-group' },
-  { label: 'Thư viện media', icon: 'fa-images' },
-  { label: 'Người dùng', icon: 'fa-users' },
+type SidebarItem = { label: string; icon: string };
+type SidebarSection = { label?: string; items: SidebarItem[] };
+
+const sections: SidebarSection[] = [
+  { items: [{ label: 'Tổng quan', icon: 'fa-grid-2' }] },
+  {
+    label: 'QUẢN LÝ KHÁCH HÀNG',
+    items: [
+      { label: 'Danh sách khách hàng', icon: 'fa-users' },
+      { label: 'Giao dịch khách hàng nạp tiền', icon: 'fa-wallet' },
+    ],
+  },
+  {
+    label: 'QUẢN LÝ PHƯƠNG TIỆN',
+    items: [
+      { label: 'Danh sách xe khách hàng', icon: 'fa-car' },
+      { label: 'Danh sách xe nhà điều hành', icon: 'fa-cars' },
+      { label: 'Quản lý hãng xe', icon: 'fa-car-wrench' },
+    ],
+  },
+  { items: [{ label: 'Danh sách đại lý & đối tác', icon: 'fa-handshake' }] },
+  {
+    label: 'QUẢN LÝ NHÀ ĐIỀU HÀNH',
+    items: [
+      { label: 'Danh sách nhà điều hành', icon: 'fa-user-tie' },
+      { label: 'Báo cáo đối soát nhà điều hành', icon: 'fa-chart-user' },
+    ],
+  },
+  {
+    label: 'THIẾT LẬP HỆ THỐNG',
+    items: [
+      { label: 'Danh sách nhân viên', icon: 'fa-users' },
+      { label: 'Quản lý nhóm quyền', icon: 'fa-users-gear' },
+    ],
+  },
 ];
 
 type AppSidebarProps = {
   activePage: string;
-  user: { displayName: string; role: string };
   onNavigate: (page: string) => void;
-  onLogout: () => void;
 };
 
-export function AppSidebar({ activePage, user, onNavigate, onLogout }: AppSidebarProps) {
+export function AppSidebar({ activePage, onNavigate }: AppSidebarProps) {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const isPreviewExpanded = isCollapsed && isHovered;
+  const isVisuallyCollapsed = isCollapsed && !isPreviewExpanded;
+
   return (
-    <aside className="sidebar">
-      <a className="brand" href="#content" aria-label="Energy CMS">
-        <span className="brand-mark"><i className="fa-solid fa-bolt" aria-hidden="true" /></span>
-        <span>Energy CMS</span>
-      </a>
-      <div className="workspace-switcher">
-        <span className="workspace-caption">KHÔNG GIAN</span>
-        <strong>ICORP Energy</strong>
-        <span className="workspace-chevron"><i className="fa-solid fa-chevron-down" aria-hidden="true" /></span>
+    <aside
+      className={`sidebar${isVisuallyCollapsed ? ' is-collapsed' : ''}`}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      <div className="sidebar-heading">
+        <a
+          className="brand"
+          href="#content"
+          aria-label={isVisuallyCollapsed ? 'Mở rộng thanh điều hướng' : 'Energy Admin Portal'}
+          title={isVisuallyCollapsed ? 'Mở rộng thanh điều hướng' : undefined}
+          onClick={(event) => {
+            if (isCollapsed) {
+              event.preventDefault();
+              setIsCollapsed(false);
+            }
+          }}
+        >
+          <img src={iconAssets.energyAdminLogo} alt="" />
+          <span>Energy Admin Portal</span>
+        </a>
+        <button
+          className="sidebar-toggle"
+          type="button"
+          aria-label={isCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+          aria-expanded={!isVisuallyCollapsed}
+          onClick={() => setIsCollapsed(!isCollapsed)}
+        >
+          <img
+            className={isCollapsed ? 'sidebar-expand-icon' : undefined}
+            src={isCollapsed ? iconAssets.sidebarExpand : iconAssets.sidebarCollapse}
+            alt=""
+          />
+        </button>
       </div>
-      <span className="nav-caption">QUẢN TRỊ</span>
-      <nav className="navigation" aria-label="Điều hướng chính">
-        {navigation.map((item) => (
-          <button
-            className={`nav-item ${activePage === item.label ? 'is-active' : ''}`}
-            key={item.label}
-            onClick={() => onNavigate(item.label)}
-            type="button"
-          >
-            <i className={`nav-icon fa-solid ${item.icon}`} aria-hidden="true" />
-            <span>{item.label}</span>
-          </button>
+
+      <nav className="sidebar-navigation" aria-label="Điều hướng chính">
+        {sections.map((section) => (
+          <section className="sidebar-section" key={section.label ?? section.items[0].label}>
+            {section.label && <h2 className="sidebar-section-title">{section.label}</h2>}
+            <div className="sidebar-section-items">
+              {section.items.map((item) => (
+                <button
+                  className={`sidebar-item${activePage === item.label ? ' is-active' : ''}`}
+                  key={item.label}
+                  type="button"
+                  title={isVisuallyCollapsed ? item.label : undefined}
+                  aria-current={activePage === item.label ? 'page' : undefined}
+                  onClick={() => onNavigate(item.label)}
+                >
+                  <i className={`sidebar-item-icon fa-regular ${item.icon}`} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
         ))}
       </nav>
-      <div className="sidebar-footer">
-        <div className="avatar">{user.displayName.slice(0, 2).toUpperCase()}</div>
-        <div><strong>{user.displayName}</strong><small>{user.role}</small></div>
-        <button className="more-button" onClick={onLogout} type="button" aria-label="Đăng xuất" title="Đăng xuất"><i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" /></button>
-      </div>
     </aside>
   );
 }

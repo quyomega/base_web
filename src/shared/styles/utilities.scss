@@ -1,0 +1,16 @@
+// Project spacing scale, expressed in rem so it follows the default 16px root size.
+$spacers: (
+  0: 0,
+  1: 0.15625rem, // 2.5px
+  2: 0.3125rem, // 5px
+  3: 0.46875rem, // 7.5px
+  4: 0.625rem, // 10px
+  5: 0.78125rem, // 12.5px
+  6: 0.9375rem, // 15px
+  8: 1.25rem, // 20px
+  10: 1.5625rem, // 25px
+  12: 1.875rem, // 30px
+  16: 2.5rem // 40px
+);
+
+@import "bootstrap/scss/bootstrap";

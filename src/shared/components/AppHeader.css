@@ -1,8 +1,178 @@
-.topbar{height:69px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px}
-.breadcrumb{font-size:12px;color:#8490a1}
-.breadcrumb-separator{padding:0 10px;color:#c0c8d3}
-.breadcrumb strong{color:#263448;font-weight:600}
-.notification-button{height:35px;width:35px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#657287}
-@media(max-width:1000px){.topbar{padding:0 22px}}
-@media(max-width:700px){.topbar{height:58px;padding:0 15px}}
-.topbar.p-4{padding:10px}
+.topbar {
+  justify-content: space-between;
+  height: 70px;
+  flex: none;
+  padding: 10px;
+  background: #fff;
+  border-bottom: 1px solid #eef1fa;
+}
+
+.topbar-brand {
+  display: flex;
+  width: 120px;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  overflow: hidden;
+}
+
+.topbar-brand img {
+  display: block;
+  width: 120px;
+  height: 22px;
+  object-fit: cover;
+}
+
+.topbar-actions {
+  margin-left: auto;
+  gap: 16px;
+}
+
+.header-icon-button {
+  position: relative;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #eef1fa;
+  color: #494968;
+}
+
+.header-icon-button i {
+  font-size: 20px;
+}
+
+.notification-count {
+  position: absolute;
+  top: 12px;
+  left: 22px;
+  display: grid;
+  width: 9px;
+  height: 9px;
+  place-items: center;
+  border: 1px solid #eef1fa;
+  border-radius: 50%;
+  background: #e9b500;
+  color: #fff;
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.profile-menu-container {
+  position: relative;
+}
+
+.profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding-left: 16px;
+  border: 0;
+  border-left: 1px solid #dbdff1;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.profile-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 150px;
+  padding: 4px;
+  border: 1px solid #dbdff1;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px #1f345012;
+}
+
+.profile-menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #494968;
+  font-size: 13px;
+  text-align: left;
+}
+
+.profile-menu button:hover {
+  background: #eef1fa;
+}
+
+.profile-avatar {
+  display: flex;
+  width: 40px;
+  height: 40px;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #c1c8d9;
+}
+
+.profile-avatar img {
+  display: block;
+  width: 32.3122px;
+  height: 34.3303px;
+  /* transform: scale(2.4);
+  transform-origin: bottom center; */
+}
+
+.profile-details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  /* gap: 4px; */
+  text-align: left;
+  white-space: nowrap;
+}
+
+.profile-details strong {
+  color: #494968;
+}
+
+.profile-details > span {
+  color: #30bd6f;
+}
+
+.profile-role-line {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.profile-role-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 8px;
+}
+
+.profile-role-line img {
+  display: block;
+  width: 5px;
+  height: 5px;
+}
+
+@media (max-width: 560px) {
+  .profile-details {
+    display: none;
+  }
+
+  .topbar-actions {
+    gap: 10px;
+  }
+}

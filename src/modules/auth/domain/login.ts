@@ -9,6 +9,7 @@ export interface AuthSession {
     username: string;
     displayName: string;
     role: string;
+    roleGroup?: string;
   };
 }
 
