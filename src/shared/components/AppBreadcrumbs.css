@@ -1,7 +1,7 @@
 .breadcrumb-bar {
   flex: none;
-  background: #fff;
-  border-bottom: 1px solid #dbdff1;
+  background: var(--whiteMain);
+  border-bottom: 1px solid var(--greyBorder);
 }
 
 .app-breadcrumb {
@@ -13,11 +13,11 @@
   font-size: 14px;
   line-height: 23px;
   --bs-breadcrumb-divider: "\f324";
-  --bs-breadcrumb-divider-color: #494968;
+  --bs-breadcrumb-divider-color: var(--greyText);
 }
 
 .app-breadcrumb .breadcrumb-item {
-  color: #494968;
+  color: var(--greyText);
   font-weight: 600;
 }
 
@@ -27,19 +27,19 @@
 
 .app-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
   padding-right: 5px;
-  color: #494968;
+  color: var(--greyText);
   font-family: 'Font Awesome 6 Pro';
   font-size: 8px;
   font-weight: 900;
 }
 
 .app-breadcrumb .breadcrumb-item.active {
-  color: #7e8299;
+  color: var(--greyMuted);
   font-weight: 400;
 }
 
 .app-breadcrumb .breadcrumb-item:only-child.active {
-  color: #494968;
+  color: var(--greyText);
   font-weight: 600;
 }
 

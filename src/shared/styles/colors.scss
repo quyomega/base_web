@@ -1,3 +1,25 @@
 :root {
-    --greenMain: #30BD6F;
+  --greenMain: #30bd6f;
+  --greenActive: #29a15e;
+  --greenActiveBackground: #cdefdc;
+  --greenBorder: rgba(48, 189, 111, 0.32);
+
+  --whiteMain: #fff;
+  --greyBackground: #eef1fa;
+  --greyBorder: #dbdff1;
+  --greyMuted: #7e8299;
+  --greyIcon: #72728b;
+  --greyText: #494968;
+  --greyBrandText: #18183e;
+  --greyHover: #f6f7fb;
+  --avatarBackground: #c1c8d9;
+
+  --warningMain: #e9b500;
+  --menuShadow: #1f345012;
+
+  --ink: #1c2737;
+  --muted: #8490a1;
+  --line: #e8edf3;
+  --blue: #286cf6;
+  --nav: #111c2e;
 }

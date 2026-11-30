@@ -2,3 +2,4 @@
 @media(max-width:760px){.login-page{padding:18px}.login-card{grid-template-columns:1fr;max-width:470px;min-height:auto}.login-showcase{display:none}.login-form-panel{padding:32px 27px 24px}.login-mobile-brand{display:flex;margin-bottom:32px}.login-form-heading{margin-bottom:23px}.login-form-heading h2{font-size:24px}.login-legal{margin-top:26px}}
 
 .login-error{margin:0 0 3px;padding:10px 11px;border-radius:7px;background:#fff0f0;color:#b63b3b;font-size:10px;line-height:1.5}
+.login-submit:disabled{cursor:wait;opacity:.72}

@@ -3,8 +3,8 @@
   height: 70px;
   flex: none;
   padding: 10px;
-  background: #fff;
-  border-bottom: 1px solid #eef1fa;
+  background: var(--whiteMain);
+  border-bottom: 1px solid var(--greyBackground);
 }
 
 .topbar-brand {
@@ -37,8 +37,8 @@
   padding: 0;
   border: 0;
   border-radius: 10px;
-  background: #eef1fa;
-  color: #494968;
+  background: var(--greyBackground);
+  color: var(--greyText);
 }
 
 .header-icon-button i {
@@ -53,10 +53,10 @@
   width: 9px;
   height: 9px;
   place-items: center;
-  border: 1px solid #eef1fa;
+  border: 1px solid var(--greyBackground);
   border-radius: 50%;
-  background: #e9b500;
-  color: #fff;
+  background: var(--warningMain);
+  color: var(--whiteMain);
   font-size: 7px;
   font-weight: 700;
   line-height: 1;
@@ -73,7 +73,7 @@
   min-height: 40px;
   padding-left: 16px;
   border: 0;
-  border-left: 1px solid #dbdff1;
+  border-left: 1px solid var(--greyBorder);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -86,10 +86,10 @@
   right: 0;
   min-width: 150px;
   padding: 4px;
-  border: 1px solid #dbdff1;
+  border: 1px solid var(--greyBorder);
   border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 8px 24px #1f345012;
+  background: var(--whiteMain);
+  box-shadow: 0 8px 24px var(--menuShadow);
 }
 
 .profile-menu button {
@@ -101,13 +101,13 @@
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: #494968;
+  color: var(--greyText);
   font-size: 13px;
   text-align: left;
 }
 
 .profile-menu button:hover {
-  background: #eef1fa;
+  background: var(--greyBackground);
 }
 
 .profile-avatar {
@@ -118,7 +118,7 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 10px;
-  background: #c1c8d9;
+  background: var(--avatarBackground);
 }
 
 .profile-avatar img {
@@ -141,11 +141,11 @@
 }
 
 .profile-details strong {
-  color: #494968;
+  color: var(--greyText);
 }
 
 .profile-details > span {
-  color: #30bd6f;
+  color: var(--greenMain);
 }
 
 .profile-role-line {

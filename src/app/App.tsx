@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { ContentPage } from '../modules/content';
 import { LoginPage } from '../modules/auth';
 import type { AuthSession } from '../modules/auth';
-import { authUseCases, contentUseCases } from './composition';
-import { DashboardPage } from '../modules/dashboard';
+import { authUseCases } from './composition';
 import { AppBreadcrumbs, AppHeader, AppSidebar } from '../shared/components';
 
 export function App() {
@@ -19,7 +17,10 @@ export function App() {
 }
 
 export function AdminShell({ session, onLogout }: { session: AuthSession; onLogout: () => void }) {
-  const [activePage, setActivePage] = useState('Danh sách khách hàng');
+  const [activePage, setActivePage] = useState('Tổng quan');
+  const breadcrumbItems = activePage === 'Chi tiết khách hàng'
+    ? [{ label: 'Danh sách khách hàng' }, { label: activePage }]
+    : null;
 
   return (
     <div className="app-shell d-flex min-vh-100">
@@ -27,12 +28,8 @@ export function AdminShell({ session, onLogout }: { session: AuthSession; onLogo
 
       <main className="main-area flex-grow-1">
         <AppHeader user={session.user} onLogout={onLogout} />
-        <AppBreadcrumbs items={[{ label: 'Danh sách khách hàng' }, { label: 'Chi tiết khách hàng' }]} />
-        {activePage === 'Tổng quan' ? (
-          <DashboardPage useCases={contentUseCases} onOpenContent={() => setActivePage('Nội dung')} />
-        ) : activePage === 'Nội dung' ? (
-          <ContentPage useCases={contentUseCases} />
-        ) : (
+        {breadcrumbItems && <AppBreadcrumbs items={breadcrumbItems} />}
+        {activePage !== 'Tổng quan' && activePage !== 'Nội dung' && (
           <section className="placeholder-page">
             <span className="eyebrow">KHÔNG GIAN QUẢN TRỊ</span>
             <h1>{activePage}</h1>

@@ -6,8 +6,8 @@
   flex: none;
   flex-direction: column;
   overflow: hidden;
-  border-right: 1px solid #dbdff1;
-  background: #fff;
+  border-right: 1px solid var(--greyBorder);
+  background: var(--whiteMain);
   transition:
     width 280ms cubic-bezier(0.22, 1, 0.36, 1),
     min-width 280ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -21,7 +21,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 15px 10px;
-  border-bottom: 1px dashed rgba(48, 189, 111, 0.32);
+  border-bottom: 1px dashed var(--greenBorder);
   transition:
     gap 280ms cubic-bezier(0.22, 1, 0.36, 1),
     padding 280ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -32,7 +32,7 @@
   min-width: 0;
   align-items: center;
   gap: 8px;
-  color: #18183e;
+  color: var(--greyBrandText);
   font-size: 14px;
   font-weight: 600;
   line-height: 23px;
@@ -68,7 +68,7 @@
   padding: 0;
   border: 0;
   border-radius: 5px;
-  background: #eef1fa;
+  background: var(--greyBackground);
   cursor: pointer;
 }
 
@@ -93,7 +93,7 @@
 .sidebar-section {
   box-sizing: border-box;
   padding: 10px;
-  border-bottom: 1px solid rgba(48, 189, 111, 0.32);
+  border-bottom: 1px solid var(--greenBorder);
   transition:
     height 280ms cubic-bezier(0.22, 1, 0.36, 1),
     padding 280ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -107,7 +107,7 @@
   max-height: 20px;
   overflow: hidden;
   margin: 0 0 4px;
-  color: #7e8299;
+  color: var(--greyMuted);
   font-size: 12px;
   font-weight: 600;
   line-height: 20px;
@@ -137,7 +137,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #494968;
+  color: var(--greyText);
   font-size: 14px;
   font-weight: 400;
   line-height: 23px;
@@ -151,12 +151,12 @@
 }
 
 .sidebar-item:hover {
-  background: #f6f7fb;
+  background: var(--greyHover);
 }
 
 .sidebar-item.is-active {
-  background: #cdefdc;
-  color: #29a15e;
+  background: var(--greenActiveBackground);
+  color: var(--greenActive);
   font-weight: 600;
 }
 
