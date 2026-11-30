@@ -61,6 +61,57 @@ function displayRole(role: string): string {
   return role;
 }
 
+async function fetchIamSession(): Promise<Response> {
+  return fetch(`${iamBaseUrl}/v1/auth/session`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'X-ICORP-Session': '1',
+    },
+  });
+}
+
+async function fetchPortalProfile(): Promise<Response> {
+  return fetch(`${portalApiBaseUrl}/api/v1/admin/me`, {
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'X-ICORP-Session': '1',
+    },
+  });
+}
+
+function createAuthSession(authPayload: ApiObject, profilePayload: ApiObject, fallbackUsername?: string): AuthSession {
+  const iamUser = authPayload.user && typeof authPayload.user === 'object'
+    ? authPayload.user as ApiObject
+    : authPayload;
+  const id = getString(profilePayload, 'id') || getString(iamUser, 'id');
+  const role = getString(profilePayload, 'role');
+
+  if (!id || !role) {
+    throw new Error('Phản hồi phiên đăng nhập UAT thiếu thông tin người dùng hoặc vai trò.');
+  }
+
+  const username = getString(iamUser, 'username', 'email')
+    || getString(profilePayload, 'username', 'email')
+    || fallbackUsername
+    || '';
+
+  return {
+    expiresAt: getString(authPayload, 'expiresAt'),
+    user: {
+      id,
+      username,
+      displayName: getDisplayName(profilePayload)
+        || getDisplayName(iamUser)
+        || username,
+      role: displayRole(role),
+      roleGroup: getString(profilePayload, 'roleGroup', 'groupName'),
+    },
+  };
+}
+
 export const iamAuthRepository: AuthRepository = {
   async login(credentials: LoginCredentials): Promise<AuthSession> {
     if (!iamBaseUrl || !portalApiBaseUrl) {
@@ -107,29 +158,65 @@ export const iamAuthRepository: AuthRepository = {
       throw new Error(getErrorMessage(profileResponse.status, profilePayload, 'profile'));
     }
 
-    const iamUser = loginPayload.user && typeof loginPayload.user === 'object'
-      ? loginPayload.user as ApiObject
-      : {};
-    const id = getString(profilePayload, 'id') || getString(iamUser, 'id');
-    const role = getString(profilePayload, 'role');
+    return createAuthSession(loginPayload, profilePayload, credentials.username);
+  },
 
-    if (!id || !role) {
-      throw new Error('Phản hồi phiên đăng nhập UAT thiếu thông tin người dùng hoặc vai trò.');
+  async restoreSession(): Promise<AuthSession | null> {
+    if (!iamBaseUrl || !portalApiBaseUrl) return null;
+
+    let sessionResponse: Response;
+    try {
+      sessionResponse = await fetchIamSession();
+    } catch {
+      return null;
+    }
+    if (sessionResponse.status === 401) return null;
+    if (!sessionResponse.ok) {
+      throw new Error('Không thể khôi phục phiên đăng nhập IAM.');
     }
 
-    return {
-      user: {
-        id,
-        username: getString(iamUser, 'username', 'email')
-          || getString(profilePayload, 'username', 'email')
-          || credentials.username,
-        displayName: getDisplayName(profilePayload)
-          || getDisplayName(iamUser)
-          || getString(iamUser, 'username', 'email')
-          || credentials.username,
-        role: displayRole(role),
-        roleGroup: getString(profilePayload, 'roleGroup', 'groupName'),
-      },
-    };
+    let profileResponse: Response;
+    try {
+      profileResponse = await fetchPortalProfile();
+    } catch {
+      return null;
+    }
+    if (profileResponse.status === 401 || profileResponse.status === 403) return null;
+    if (!profileResponse.ok) {
+      throw new Error('Không thể xác nhận phiên đăng nhập trên Energy Portal.');
+    }
+
+    return createAuthSession(
+      await readJson(sessionResponse),
+      await readJson(profileResponse),
+    );
+  },
+
+  async refreshSession(): Promise<boolean> {
+    if (!iamBaseUrl || !portalApiBaseUrl) return false;
+
+    let sessionResponse: Response;
+    try {
+      sessionResponse = await fetchIamSession();
+    } catch {
+      throw new Error('Không kết nối được IAM để làm mới phiên.');
+    }
+    if (sessionResponse.status === 401) return false;
+    if (!sessionResponse.ok) {
+      throw new Error(getErrorMessage(sessionResponse.status, await readJson(sessionResponse), 'profile'));
+    }
+
+    let profileResponse: Response;
+    try {
+      profileResponse = await fetchPortalProfile();
+    } catch {
+      throw new Error('Không kết nối được Energy API để xác nhận phiên.');
+    }
+    if (profileResponse.status === 401) return false;
+    if (!profileResponse.ok) {
+      throw new Error(getErrorMessage(profileResponse.status, await readJson(profileResponse), 'profile'));
+    }
+
+    return true;
   },
 };

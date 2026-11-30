@@ -4,6 +4,7 @@ export interface LoginCredentials {
 }
 
 export interface AuthSession {
+  expiresAt?: string;
   user: {
     id: string;
     username: string;
@@ -15,6 +16,8 @@ export interface AuthSession {
 
 export interface AuthRepository {
   login(credentials: LoginCredentials): Promise<AuthSession>;
+  restoreSession(): Promise<AuthSession | null>;
+  refreshSession(): Promise<boolean>;
 }
 
 export class InvalidCredentialsError extends Error {

@@ -9,16 +9,14 @@ export default defineConfig(({ mode }) => {
     throw new Error('Thiếu IAM_BASE_URL trong file .env.');
   }
 
-  const iamUrl = new URL(iamBaseUrl);
-  if (!iamUrl.hostname.includes('api-iam.')) {
+  const iamUrlMatch = iamBaseUrl.match(/^(https?:\/\/)([^/]+)$/);
+  const iamHost = iamUrlMatch?.[2];
+  if (!iamUrlMatch || !iamHost?.includes('api-iam.')) {
     throw new Error('IAM_BASE_URL cần dùng hostname IAM có dạng api-iam.*.');
   }
 
-  const portalApiUrl = new URL(iamUrl);
-  portalApiUrl.hostname = portalApiUrl.hostname.replace('api-iam.', 'api-energy.');
-  const portalOriginUrl = new URL(iamUrl);
-  portalOriginUrl.hostname = portalOriginUrl.hostname.replace('api-iam.', 'energy.');
-  const portalOrigin = portalOriginUrl.origin;
+  const portalApiBaseUrl = `${iamUrlMatch[1]}${iamHost.replace('api-iam.', 'api-energy.')}`;
+  const portalOrigin = `${iamUrlMatch[1]}${iamHost.replace('api-iam.', 'energy.')}`;
 
   return {
     plugins: [react()],
@@ -37,7 +35,7 @@ export default defineConfig(({ mode }) => {
           }),
         },
         '/portal-api': {
-          target: portalApiUrl.origin,
+          target: portalApiBaseUrl,
           changeOrigin: true,
           cookieDomainRewrite: '',
           cookiePathRewrite: '/',

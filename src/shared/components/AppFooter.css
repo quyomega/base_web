@@ -1,0 +1,29 @@
+.main-area {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.app-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-top: auto;
+  padding: 10px 30px;
+  border-top: 1px solid var(--grey4);
+  background: var(--whiteMain);
+}
+
+.app-footer__text {
+  margin: 0;
+  color: var(--grey7);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.app-footer__text span {
+  color: var(--greenMain);
+}
