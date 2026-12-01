@@ -17,8 +17,19 @@ body {
 }
 
 // Named presets follow the text<size>_<weight> convention.
+.text12_600 {
+  @include text-style(12px, 600, 20px);
+}
+.text13_500 {
+  @include text-style(13px, 500, 22px);
+}
+
 .text14_400 {
   @include text-style(14px, 400, 23px);
+}
+
+.text14_500 {
+  @include text-style(14px, 500, 23px);
 }
 
 .text14_600 {

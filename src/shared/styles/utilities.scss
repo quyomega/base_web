@@ -1,4 +1,4 @@
-// Project spacing scale, expressed in rem so it follows the default 16px root size.
+// Project spacing scale stays aligned with the portal's 2.5px increments.
 $spacers: (
   0: 0,
   1: 0.15625rem, // 2.5px
@@ -13,4 +13,50 @@ $spacers: (
   16: 2.5rem // 40px
 );
 
-@import "bootstrap/scss/bootstrap";
+$spacing-properties: (
+  m: (margin),
+  mt: (margin-top),
+  me: (margin-right),
+  mb: (margin-bottom),
+  ms: (margin-left),
+  mx: (margin-left, margin-right),
+  my: (margin-top, margin-bottom),
+  p: (padding),
+  pt: (padding-top),
+  pe: (padding-right),
+  pb: (padding-bottom),
+  ps: (padding-left),
+  px: (padding-left, padding-right),
+  py: (padding-top, padding-bottom),
+  gap: (gap),
+  row-gap: (row-gap),
+  column-gap: (column-gap)
+);
+
+@mixin spacing-utilities($breakpoint: null) {
+  @each $prefix, $properties in $spacing-properties {
+    @each $size, $value in $spacers {
+      @if $breakpoint == null {
+        .#{$prefix}-#{$size} {
+          @each $property in $properties {
+            #{$property}: $value !important;
+          }
+        }
+      } @else {
+        .#{$prefix}-#{$breakpoint}-#{$size} {
+          @each $property in $properties {
+            #{$property}: $value !important;
+          }
+        }
+      }
+    }
+  }
+}
+
+@include spacing-utilities();
+
+@each $breakpoint, $min-width in (sm: 576px, md: 768px, lg: 992px, xl: 1200px, xxl: 1400px) {
+  @media (min-width: $min-width) {
+    @include spacing-utilities($breakpoint);
+  }
+}

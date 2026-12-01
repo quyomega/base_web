@@ -63,7 +63,7 @@ export function ContentPage({ useCases }: { useCases: ContentUseCases }) {
     <section className="content-page">
       <div className="page-heading">
         <div><span className="eyebrow">QUẢN LÝ WEBSITE</span><h1>Nội dung</h1><p>Quản lý bài viết và nội dung website.</p></div>
-        <Button className="create-button" onClick={openCreate} type="button" variant="primary"><i className="fa-solid fa-plus" aria-hidden="true" /> Tạo bài viết</Button>
+        <Button className="create-button" onClick={openCreate} size="small" type="button" variant="primary"><i className="fa-solid fa-plus" aria-hidden="true" /> Tạo bài viết</Button>
       </div>
 
       <div className="stats-grid">
@@ -103,7 +103,7 @@ export function ContentPage({ useCases }: { useCases: ContentUseCases }) {
             <label>Mô tả ngắn<textarea maxLength={240} onChange={(event) => setForm({ ...form, summary: event.target.value })} rows={3} value={form.summary} /></label>
             <label>Danh mục<select onChange={(event) => setForm({ ...form, category: event.target.value })} value={form.category}><option>Tin tức</option><option>Năng lượng tái tạo</option><option>Thông báo</option><option>Kiến thức</option></select></label>
             <label>Trạng thái<select onChange={(event) => setForm({ ...form, status: event.target.value as ContentStatus })} value={form.status}><option value="draft">Bản nháp</option><option value="published">Đã xuất bản</option><option value="archived">Đã lưu trữ</option></select></label>
-            <footer className="form-actions"><Button onClick={() => setModalOpen(false)} type="button">Hủy</Button><Button type="submit" variant="primary">Lưu bài viết</Button></footer>
+            <footer className="form-actions"><Button onClick={() => setModalOpen(false)} size="small" type="button">Hủy</Button><Button size="small" type="submit" variant="primary">Lưu bài viết</Button></footer>
           </form>
       </Modal>
     </section>
