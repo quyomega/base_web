@@ -57,7 +57,8 @@
   background: var(--whiteMain);
   color: var(--grey9);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
+  font-style: normal;
   line-height: 22px;
   outline: none;
 }

@@ -5,10 +5,13 @@ import './shared/styles/utilities.scss';
 import './shared/styles/colors.scss';
 import './shared/styles/fonts.scss';
 import './app/styles.css';
+import { ToastProvider } from './shared/components';
 import { App } from './app/App';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ToastProvider>
+      <App />
+    </ToastProvider>
   </StrictMode>,
 );

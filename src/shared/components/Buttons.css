@@ -36,7 +36,14 @@
   color: var(--whiteMain);
 }
 
-.button-primary:hover:not(:disabled) {
+.button-success {
+  border-color: var(--greenMain);
+  background: var(--greenMain);
+  color: var(--whiteMain);
+}
+
+.button-primary:hover:not(:disabled),
+.button-success:hover:not(:disabled) {
   filter: brightness(.94);
 }
 

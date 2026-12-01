@@ -3,9 +3,10 @@ import { LoginPage } from '../modules/auth';
 import type { AuthSession } from '../modules/auth';
 import { EmployeeListPage } from '../modules/employees';
 import { authUseCases } from './composition';
-import { AppBreadcrumbs, AppFooter, AppHeader, AppSidebar, PageContentLayout } from '../shared/components';
+import { AppBreadcrumbs, AppFooter, AppHeader, AppSidebar, PageContentLayout, useToast } from '../shared/components';
 
 export function App() {
+  const { showSuccess } = useToast();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [isRestoringSession, setIsRestoringSession] = useState(true);
 
@@ -75,10 +76,14 @@ export function App() {
   if (!session) {
     return <LoginPage onLogin={async (credentials) => {
       setSession(await authUseCases.login(credentials));
+      showSuccess('Đăng nhập thành công.');
     }} />;
   }
 
-  return <AdminShell session={session} onLogout={() => setSession(null)} />;
+  return <AdminShell session={session} onLogout={() => {
+    setSession(null);
+    showSuccess('Đã đăng xuất thành công.');
+  }} />;
 }
 
 export function AdminShell({ session, onLogout }: { session: AuthSession; onLogout: () => void }) {
@@ -88,7 +93,7 @@ export function AdminShell({ session, onLogout }: { session: AuthSession; onLogo
     : null;
   const pageContent = activePage === 'Danh sách nhân viên'
     ? <EmployeeListPage />
-    : activePage !== 'Tổng quan' && activePage !== 'Nội dung'
+    : activePage !== 'Tổng quan'
       ? (
         <section className="placeholder-page">
           <span className="eyebrow">KHÔNG GIAN QUẢN TRỊ</span>

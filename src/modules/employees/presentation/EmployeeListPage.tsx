@@ -1,48 +1,54 @@
-import { useMemo, useState } from 'react';
-import { DataTable, DownloadButton, FilterSelect, ListPageHeading, Pagination, SearchInput } from '../../../shared/components';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button, DataTable, DownloadButton, DropdownField, FilterSelect, ListPageHeading, Modal, Pagination, SearchInput, useToast } from '../../../shared/components';
 import type { DataTableColumn } from '../../../shared/components/DataTable';
 import { iconAssets } from '../../../shared/ui/icons';
-import { mockEmployees, type Employee } from '../data/mockEmployees';
+import type { Employee } from '../domain/employee';
+import { portalEmployeeRepository } from '../infrastructure/portal-employee.repository';
 import './employee-list.css';
 
 const roleOptions = [
   { value: 'all', label: 'Tất cả' },
-  { value: 'Quản trị hệ thống', label: 'Quản trị hệ thống' },
-  { value: 'Vận hành', label: 'Vận hành' },
-  { value: 'Kế toán', label: 'Kế toán' },
-  { value: 'Chăm sóc khách hàng', label: 'Chăm sóc khách hàng' },
+  { value: 'ADMIN', label: 'Quản trị viên' },
+  { value: 'STAFF', label: 'Nhân viên' },
 ];
 
 const statusOptions = [
   { value: 'all', label: 'Tất cả' },
   { value: 'active', label: 'Đang hoạt động' },
-  { value: 'inactive', label: 'Ngừng hoạt động' },
-  { value: 'deleted', label: 'Đã xóa' },
+  { value: 'suspended', label: 'Ngừng hoạt động' },
 ];
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const phonePattern = /^(\+?84|0)(3|5|7|8|9)[0-9]{8}$/;
+const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,128}$/;
+
+function TruncatedCell({ value }: { value: string }) {
+  return <span className="employee-cell-truncate" title={value}>{value}</span>;
+}
 
 const employeeColumns: DataTableColumn<Employee>[] = [
   {
     key: 'avatar',
     header: 'Ảnh',
     className: 'employee-col-avatar',
-    render: (employee) => <img className="employee-avatar" src={iconAssets.adminAvatar} alt={`Ảnh ${employee.name}`} />,
+    render: (employee) => <img className="employee-avatar" src={employee.avatarUrl || iconAssets.adminAvatar} alt={`Ảnh ${employee.name}`} />,
   },
-  { key: 'code', header: 'Mã nhân viên', className: 'employee-col-code', render: (employee) => employee.code },
-  { key: 'name', header: 'Tên nhân viên', className: 'employee-col-name', render: (employee) => employee.name },
-  { key: 'email', header: 'Email', className: 'employee-col-email', render: (employee) => employee.email },
-  { key: 'phone', header: 'Số điện thoại', className: 'employee-col-phone', render: (employee) => employee.phone },
-  { key: 'roleGroup', header: 'Nhóm quyền', className: 'employee-col-role', render: (employee) => employee.roleGroup },
+  { key: 'code', header: 'Mã nhân viên', className: 'employee-col-code', render: (employee) => <TruncatedCell value={employee.code} /> },
+  { key: 'name', header: 'Tên nhân viên', className: 'employee-col-name', render: (employee) => <TruncatedCell value={employee.name} /> },
+  { key: 'email', header: 'Email', className: 'employee-col-email', render: (employee) => <TruncatedCell value={employee.email} /> },
+  { key: 'phone', header: 'Số điện thoại', className: 'employee-col-phone', render: (employee) => <TruncatedCell value={employee.phone} /> },
+  { key: 'role', header: 'Vai trò / nhóm quyền', className: 'employee-col-role', render: (employee) => <TruncatedCell value={employee.groupName || (employee.role === 'ADMIN' ? 'Quản trị viên' : 'Nhân viên')} /> },
   {
     key: 'status',
     header: 'Trạng thái',
     className: 'employee-col-status',
     render: (employee) => (
-      <span className={`employee-status employee-status--${employee.status}`}>
+      <span className={`employee-status employee-status--${employee.status}`} title={employee.status === 'active' ? 'Đang hoạt động' : 'Ngừng hoạt động'}>
         {employee.status === 'active' ? 'Đang hoạt động' : 'Ngừng hoạt động'}
       </span>
     ),
   },
-  { key: 'createdAt', header: 'Ngày tạo', className: 'employee-col-date', render: (employee) => employee.createdAt },
+  { key: 'createdAt', header: 'Ngày tạo', className: 'employee-col-date', render: (employee) => <TruncatedCell value={employee.createdAt} /> },
   {
     key: 'actions',
     header: 'Thao tác',
@@ -58,36 +64,66 @@ const employeeColumns: DataTableColumn<Employee>[] = [
 ];
 
 export function EmployeeListPage() {
+  const { showSuccess, showError } = useToast();
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [total, setTotal] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createForm, setCreateForm] = useState({ fullName: '', email: '', phone: '', groupId: '', password: '' });
+  const [showCreateFieldErrors, setShowCreateFieldErrors] = useState(false);
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState('');
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [groups, setGroups] = useState<{ id: string; name: string }[]>([]);
+  const [groupsLoading, setGroupsLoading] = useState(false);
+  const [createLoading, setCreateLoading] = useState(false);
+  const [createRequestId, setCreateRequestId] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const filteredEmployees = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase('vi');
-    return mockEmployees.filter((employee) => {
-      const matchesQuery = !normalizedQuery || [employee.code, employee.name, employee.email, employee.phone]
-        .some((value) => value.toLocaleLowerCase('vi').includes(normalizedQuery));
-      const matchesRole = roleFilter === 'all' || employee.roleGroup === roleFilter;
-      const matchesStatus = statusFilter === 'all' || employee.status === statusFilter;
-      return matchesQuery && matchesRole && matchesStatus;
+  useEffect(() => {
+    let isCurrentRequest = true;
+    setIsLoading(true);
+    setError('');
+    void portalEmployeeRepository.list({
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+      q: query.trim() || undefined,
+      role: roleFilter === 'all' ? undefined : roleFilter,
+      status: statusFilter === 'all' ? undefined : statusFilter,
+    }).then((result) => {
+      if (!isCurrentRequest) return;
+      setEmployees(result.items);
+      setTotal(result.total);
+    }).catch((reason: unknown) => {
+      if (!isCurrentRequest) return;
+      setEmployees([]);
+      setTotal(0);
+      setError(reason instanceof Error ? reason.message : 'Không thể tải danh sách nhân viên.');
+    }).finally(() => {
+      if (isCurrentRequest) setIsLoading(false);
     });
-  }, [query, roleFilter, statusFilter]);
 
-  const pageCount = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
+    return () => { isCurrentRequest = false; };
+  }, [page, pageSize, query, roleFilter, statusFilter, refreshKey]);
+
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = Math.min(page, pageCount);
-  const visibleEmployees = filteredEmployees.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const visibleEmployees = employees;
 
   function downloadCsv() {
     const rows = [
       ['Mã nhân viên', 'Tên nhân viên', 'Email', 'Số điện thoại', 'Nhóm quyền', 'Trạng thái', 'Ngày tạo'],
-      ...filteredEmployees.map((employee) => [
+      ...visibleEmployees.map((employee) => [
         employee.code,
         employee.name,
         employee.email,
         employee.phone,
-        employee.roleGroup,
+        employee.groupName,
         employee.status === 'active' ? 'Đang hoạt động' : 'Ngừng hoạt động',
         employee.createdAt,
       ]),
@@ -99,6 +135,7 @@ export function EmployeeListPage() {
     downloadLink.download = 'danh-sach-nhan-vien.csv';
     downloadLink.click();
     URL.revokeObjectURL(fileUrl);
+    showSuccess('Đã tải xuống danh sách nhân viên.');
   }
 
   function updatePageSize(nextPageSize: number) {
@@ -106,13 +143,70 @@ export function EmployeeListPage() {
     setPage(1);
   }
 
+  async function openCreateModal() {
+    setCreateForm({ fullName: '', email: '', phone: '', groupId: '', password: '' });
+    setShowCreateFieldErrors(false);
+    if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+    setAvatarPreviewUrl('');
+    setCreateRequestId(null);
+    setGroups([]);
+    setCreateOpen(true);
+    setGroupsLoading(true);
+    try {
+      const assignableGroups = await portalEmployeeRepository.listAssignableGroups();
+      setGroups(assignableGroups);
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : 'Không thể tải danh sách nhóm quyền.';
+      showError(message);
+    } finally {
+      setGroupsLoading(false);
+    }
+  }
+
+  function updateCreateForm(field: keyof typeof createForm, value: string) {
+    setCreateForm((current) => ({ ...current, [field]: value }));
+    setCreateRequestId(null);
+  }
+
+  async function submitCreateEmployee(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!event.currentTarget.checkValidity() || !createForm.fullName.trim() || !createForm.groupId) {
+      setShowCreateFieldErrors(true);
+      showError('Vui lòng nhập đầy đủ thông tin');
+      return;
+    }
+    setCreateLoading(true);
+    const requestId = createRequestId ?? globalThis.crypto.randomUUID();
+    setCreateRequestId(requestId);
+    try {
+      await portalEmployeeRepository.create({ ...createForm, requestId });
+      setCreateOpen(false);
+      setPage(1);
+      setRefreshKey((current) => current + 1);
+      showSuccess('Đã thêm nhân viên thành công.');
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : 'Không thể tạo nhân viên.';
+      showError(message);
+    } finally {
+      setCreateLoading(false);
+    }
+  }
+
   return (
     <div className="employee-list-content">
       <ListPageHeading
-        actions={<DownloadButton onClick={downloadCsv} type="button" />}
+        actions={(
+          <>
+            <DownloadButton onClick={downloadCsv} type="button" />
+            <Button onClick={() => void openCreateModal()} size="medium" type="button" variant="success">
+              <i className="fa-solid fa-user-plus" aria-hidden="true" />
+              Thêm nhân viên
+            </Button>
+          </>
+        )}
         itemLabel="nhân viên"
         title="Danh sách nhân viên"
-        total={mockEmployees.length}
+        total={total}
       />
 
       <section className="employee-list-card" aria-label="Danh sách nhân viên">
@@ -126,8 +220,8 @@ export function EmployeeListPage() {
               value={query}
             />
           </div>
-          <FilterSelect label="Nhóm quyền" onChange={(value) => { setRoleFilter(value); setPage(1); }} options={roleOptions} value={roleFilter} />
-          <FilterSelect label="Trạng thái" onChange={(value) => { setStatusFilter(value); setPage(1); }} options={statusOptions} value={statusFilter} />
+          <FilterSelect label="Vai trò" onChange={(value) => { setRoleFilter(value); setPage(1); }} options={roleOptions} value={roleFilter} />
+          <FilterSelect label="Trạng thái" onChange={(value) => { setStatusFilter(value as 'all' | 'active' | 'suspended'); setPage(1); }} options={statusOptions} value={statusFilter} />
         </div>
 
         <DataTable
@@ -137,6 +231,9 @@ export function EmployeeListPage() {
           rows={visibleEmployees}
         />
 
+        {error && <div className="employee-list-error" role="alert">{error}</div>}
+        {isLoading && <div className="employee-list-loading" role="status">Đang tải danh sách nhân viên...</div>}
+
         <Pagination
           itemLabel="nhân viên"
           onPageChange={setPage}
@@ -144,9 +241,59 @@ export function EmployeeListPage() {
           page={currentPage}
           pageCount={pageCount}
           pageSize={pageSize}
-          totalItems={filteredEmployees.length}
+          totalItems={total}
         />
       </section>
+
+      <Modal className="employee-create-modal" open={createOpen} onClose={() => setCreateOpen(false)} title="Thêm mới nhân viên">
+        <form className="content-form employee-create-form" noValidate onSubmit={(event) => void submitCreateEmployee(event)}>
+          <div className="employee-create-avatar">
+            <span className="employee-create-field-label">Ảnh đại diện</span>
+            <button className="employee-create-avatar-preview" onClick={() => avatarInputRef.current?.click()} title="Chọn ảnh JPG hoặc PNG" type="button">
+              <span className="employee-create-avatar-crop">
+                <img src={avatarPreviewUrl || iconAssets.adminAvatar} alt="Ảnh đại diện nhân viên" />
+              </span>
+              <span className="employee-create-avatar-edit" aria-hidden="true">
+                <i className="fa-solid fa-pen" aria-hidden="true" />
+              </span>
+            </button>
+            <input
+              ref={avatarInputRef}
+              accept="image/jpeg,image/png"
+              aria-label="Chọn ảnh đại diện JPG hoặc PNG"
+              className="employee-create-avatar-file"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+                setAvatarPreviewUrl(URL.createObjectURL(file));
+              }}
+              type="file"
+            />
+            <span className="employee-create-avatar-hint">Định dạng: JPG, PNG</span>
+          </div>
+          <label><span>Họ và tên <i className="employee-required">*</i></span><input aria-invalid={showCreateFieldErrors && !createForm.fullName.trim()} className={showCreateFieldErrors && !createForm.fullName.trim() ? 'employee-input-invalid' : ''} autoComplete="name" maxLength={120} onChange={(event) => updateCreateForm('fullName', event.target.value)} placeholder="Nhập họ và tên" required value={createForm.fullName} /></label>
+          <label><span>Mã nhân viên</span><input disabled placeholder="Tự động tạo sau khi thêm" readOnly /></label>
+          <label><span>Email <i className="employee-required">*</i></span><input aria-invalid={showCreateFieldErrors && !emailPattern.test(createForm.email.trim())} className={showCreateFieldErrors && !emailPattern.test(createForm.email.trim()) ? 'employee-input-invalid' : ''} autoComplete="email" onChange={(event) => updateCreateForm('email', event.target.value)} placeholder="Nhập email" required type="email" value={createForm.email} /></label>
+          <label><span>Số điện thoại <i className="employee-required">*</i></span><input aria-invalid={showCreateFieldErrors && !phonePattern.test(createForm.phone.trim())} className={showCreateFieldErrors && !phonePattern.test(createForm.phone.trim()) ? 'employee-input-invalid' : ''} autoComplete="tel" inputMode="tel" onChange={(event) => updateCreateForm('phone', event.target.value)} pattern="^(\\+?84|0)(3|5|7|8|9)[0-9]{8}$" placeholder="Nhập số điện thoại" required value={createForm.phone} /></label>
+          <DropdownField
+            className="employee-create-group-dropdown"
+            disabled={groupsLoading || groups.length === 0}
+            invalid={showCreateFieldErrors && !createForm.groupId}
+            label="Nhóm quyền"
+            onChange={(value) => updateCreateForm('groupId', value)}
+            options={groups.map((group) => ({ value: group.id, label: group.name }))}
+            placeholder="Chọn nhóm quyền"
+            value={createForm.groupId}
+          />
+          <label><span>Mật khẩu <i className="employee-required">*</i></span><input aria-invalid={showCreateFieldErrors && !passwordPattern.test(createForm.password)} className={showCreateFieldErrors && !passwordPattern.test(createForm.password) ? 'employee-input-invalid' : ''} autoComplete="new-password" maxLength={128} minLength={8} onChange={(event) => updateCreateForm('password', event.target.value)} pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,128}$" placeholder="Nhập mật khẩu" required type="password" value={createForm.password} /></label>
+          {groups.length === 0 && !groupsLoading && <div className="employee-create-error" role="alert">Chưa có nhóm quyền khả dụng để gán.</div>}
+          <footer className="form-actions">
+            <Button onClick={() => setCreateOpen(false)} size="small" type="button">Hủy</Button>
+            <Button disabled={createLoading || groupsLoading || groups.length === 0} size="small" type="submit" variant="success">{createLoading ? 'Đang lưu...' : 'Thêm nhân viên'}</Button>
+          </footer>
+        </form>
+      </Modal>
     </div>
   );
 }

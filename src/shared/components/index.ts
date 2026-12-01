@@ -1,6 +1,7 @@
 export { Button, DownloadButton, IconButton } from './Buttons';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Buttons';
 export { Modal } from './Modal';
+export { ToastProvider, useToast } from './Toast';
 export { AppHeader } from './AppHeader';
 export { AppBreadcrumbs } from './AppBreadcrumbs';
 export { AppSidebar } from './AppSidebar';

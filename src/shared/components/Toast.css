@@ -1,0 +1,88 @@
+.toast-viewport {
+  position: fixed;
+  z-index: 1200;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  width: min(315px, calc(100vw - 16px));
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.app-toast {
+  position: relative;
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+  padding: 12px 30px 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 4px 14px #15213b24;
+  color: #6f7075;
+  font-size: 13px;
+  font-weight: 400;
+  pointer-events: auto;
+  animation: app-toast-enter 180ms ease-out;
+}
+
+.app-toast > i {
+  flex: none;
+  font-size: 20px;
+}
+
+.app-toast--success > i { color: #18b83d; }
+.app-toast--error > i { color: #f04438; }
+
+.app-toast--success::after,
+.app-toast--error::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  content: '';
+  transform-origin: left center;
+  animation: app-toast-progress 4000ms linear forwards;
+}
+
+.app-toast--success::after { background: #18b83d; }
+.app-toast--error::after { background: #f04438; }
+
+.app-toast > span {
+  flex: 1;
+}
+
+.app-toast > button {
+  position: absolute;
+  top: 7px;
+  right: 6px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #aeb0b5;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+@keyframes app-toast-enter {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes app-toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-toast,
+  .app-toast::after { animation: none; }
+}

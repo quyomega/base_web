@@ -43,6 +43,10 @@
   outline: none;
 }
 
+.dropdown-field__trigger.is-placeholder {
+  color: var(--grey7);
+}
+
 .dropdown-field__trigger:disabled {
   background: var(--grey2);
   color: var(--grey7);

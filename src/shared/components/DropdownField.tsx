@@ -9,6 +9,8 @@ export function DropdownField({
   value,
   options,
   onChange,
+  placeholder,
+  invalid = false,
   className = '',
   disabled = false,
 }: {
@@ -16,6 +18,8 @@ export function DropdownField({
   value: string;
   options: DropdownOption[];
   onChange: (value: string) => void;
+  placeholder?: string;
+  invalid?: boolean;
   className?: string;
   disabled?: boolean;
 }) {
@@ -24,7 +28,7 @@ export function DropdownField({
   const selectedIndex = options.findIndex((option) => option.value === value);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(Math.max(0, selectedIndex));
-  const selectedLabel = options[selectedIndex]?.label ?? '';
+  const selectedLabel = options[selectedIndex]?.label ?? placeholder ?? '';
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -78,8 +82,9 @@ export function DropdownField({
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           aria-labelledby={`${listboxId}-label`}
+          aria-invalid={invalid || undefined}
           disabled={disabled}
-          className="dropdown-field__trigger"
+          className={`dropdown-field__trigger${selectedIndex < 0 && placeholder ? ' is-placeholder' : ''}${invalid ? ' is-invalid' : ''}`}
           onClick={() => {
             setActiveIndex(Math.max(0, selectedIndex));
             setIsOpen((open) => !open);
