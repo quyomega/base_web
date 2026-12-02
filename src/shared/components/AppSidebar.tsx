@@ -90,7 +90,12 @@ export function AppSidebar({ activePage, onNavigate }: AppSidebarProps) {
       <nav className="sidebar-navigation" aria-label="Điều hướng chính">
         {sections.map((section) => (
           <section className="sidebar-section" key={section.label ?? section.items[0].label}>
-            {section.label && <h2 className="sidebar-section-title">{section.label}</h2>}
+            {section.label &&
+              (isVisuallyCollapsed ? (
+                <div className="sidebar-section-spacer" aria-hidden="true" />
+              ) : (
+                <h2 className="sidebar-section-title">{section.label}</h2>
+              ))}
             <div className="sidebar-section-items">
               {section.items.map((item) => (
                 <button
