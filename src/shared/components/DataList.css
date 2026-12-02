@@ -171,6 +171,10 @@
   white-space: nowrap;
 }
 
+.data-table tbody tr:last-child > td {
+  border-bottom: 0;
+}
+
 .data-table th:not(:last-child),
 .data-table td:not(:last-child) {
   border-right: 1px solid var(--grey4);

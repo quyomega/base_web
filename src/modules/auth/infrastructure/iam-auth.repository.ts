@@ -3,22 +3,9 @@ import type { AuthRepository, AuthSession, LoginCredentials } from '../domain/lo
 type ApiObject = Record<string, unknown>;
 
 const configuredIamBaseUrl = import.meta.env.IAM_BASE_URL?.replace(/\/$/, '');
+const configuredPortalApiBaseUrl = import.meta.env.PORTAL_BASE_URL?.replace(/\/$/, '');
 const iamBaseUrl = import.meta.env.DEV ? '/iam-api' : configuredIamBaseUrl;
-
-function getPortalApiBaseUrl(baseUrl: string | undefined): string | undefined {
-  if (!baseUrl) return undefined;
-
-  try {
-    const url = new URL(baseUrl);
-    if (!url.hostname.includes('api-iam.')) return undefined;
-    url.hostname = url.hostname.replace('api-iam.', 'api-energy.');
-    return url.origin;
-  } catch {
-    return undefined;
-  }
-}
-
-const portalApiBaseUrl = import.meta.env.DEV ? '/portal-api' : getPortalApiBaseUrl(configuredIamBaseUrl);
+const portalApiBaseUrl = import.meta.env.DEV ? '/portal-api' : configuredPortalApiBaseUrl;
 
 async function readJson(response: Response): Promise<ApiObject> {
   try {
@@ -115,7 +102,7 @@ function createAuthSession(authPayload: ApiObject, profilePayload: ApiObject, fa
 export const iamAuthRepository: AuthRepository = {
   async login(credentials: LoginCredentials): Promise<AuthSession> {
     if (!iamBaseUrl || !portalApiBaseUrl) {
-      throw new Error('Thiếu hoặc sai IAM_BASE_URL trong file .env.');
+      throw new Error('Thiếu IAM_BASE_URL hoặc PORTAL_BASE_URL trong file .env.');
     }
 
     let loginResponse: Response;

@@ -1,27 +1,12 @@
-import type { CreateEmployeeInput, EmployeeGroup, EmployeeListQuery, EmployeePage, EmployeeRepository } from '../domain/employee';
-import { mapEmployee } from '../domain/employee';
+import type { CreateEmployeeInput, EmployeeDetail, EmployeeGroup, EmployeeListQuery, EmployeePage, EmployeeRepository, UpdateEmployeeInput } from '../domain/employee';
+import { mapEmployee, mapEmployeeDetail } from '../domain/employee';
 
-const configuredIamBaseUrl = import.meta.env.IAM_BASE_URL?.replace(/\/$/, '');
-
-function getPortalApiBaseUrl(): string | undefined {
-  if (import.meta.env.DEV) return '/portal-api';
-  if (!configuredIamBaseUrl) return undefined;
-
-  try {
-    const url = new URL(configuredIamBaseUrl);
-    if (!url.hostname.includes('api-iam.')) return undefined;
-    url.hostname = url.hostname.replace('api-iam.', 'api-energy.');
-    return url.origin;
-  } catch {
-    return undefined;
-  }
-}
-
-const portalApiBaseUrl = getPortalApiBaseUrl();
+const configuredPortalApiBaseUrl = import.meta.env.PORTAL_BASE_URL?.replace(/\/$/, '');
+const portalApiBaseUrl = import.meta.env.DEV ? '/portal-api' : configuredPortalApiBaseUrl;
 
 export const portalEmployeeRepository: EmployeeRepository = {
   async list(query): Promise<EmployeePage> {
-    if (!portalApiBaseUrl) throw new Error('Thiếu hoặc sai IAM_BASE_URL trong file .env.');
+    if (!portalApiBaseUrl) throw new Error('Thiếu PORTAL_BASE_URL trong file .env.');
 
     const params = new URLSearchParams({ limit: String(query.limit), offset: String(query.offset) });
     if (query.q) params.set('q', query.q);
@@ -61,8 +46,26 @@ export const portalEmployeeRepository: EmployeeRepository = {
     };
   },
 
+  async getById(id: string): Promise<EmployeeDetail> {
+    if (!portalApiBaseUrl) throw new Error('Thiếu PORTAL_BASE_URL trong file .env.');
+
+    let response: Response;
+    try {
+      response = await fetch(`${portalApiBaseUrl}/api/v1/admin/employees/${encodeURIComponent(id)}`, {
+        credentials: 'include',
+        headers: { Accept: 'application/json', 'X-ICORP-Session': '1' },
+      });
+    } catch {
+      throw new Error('Không kết nối được Energy API. Hãy kiểm tra kết nối và cấu hình CORS của portal.');
+    }
+
+    const payload = await readPayload(response);
+    if (!response.ok) throw apiError(response.status, payload, 'Không thể tải chi tiết nhân viên.');
+    return mapEmployeeDetail(payload);
+  },
+
   async listAssignableGroups(): Promise<EmployeeGroup[]> {
-    if (!portalApiBaseUrl) throw new Error('Thiếu hoặc sai IAM_BASE_URL trong file .env.');
+    if (!portalApiBaseUrl) throw new Error('Thiếu PORTAL_BASE_URL trong file .env.');
 
     let response: Response;
     try {
@@ -89,7 +92,7 @@ export const portalEmployeeRepository: EmployeeRepository = {
   },
 
   async create(input: CreateEmployeeInput) {
-    if (!portalApiBaseUrl) throw new Error('Thiếu hoặc sai IAM_BASE_URL trong file .env.');
+    if (!portalApiBaseUrl) throw new Error('Thiếu PORTAL_BASE_URL trong file .env.');
 
     let response: Response;
     try {
@@ -110,6 +113,30 @@ export const portalEmployeeRepository: EmployeeRepository = {
     const payload = await readPayload(response);
     if (!response.ok) throw apiError(response.status, payload, 'Không thể tạo nhân viên.');
     return mapEmployee(payload);
+  },
+
+  async update(id: string, input: UpdateEmployeeInput): Promise<EmployeeDetail> {
+    if (!portalApiBaseUrl) throw new Error('Thiếu PORTAL_BASE_URL trong file .env.');
+
+    let response: Response;
+    try {
+      response = await fetch(`${portalApiBaseUrl}/api/v1/admin/employees/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-ICORP-Session': '1',
+        },
+        body: JSON.stringify(input),
+      });
+    } catch {
+      throw new Error('Không kết nối được Energy API. Hãy kiểm tra kết nối và cấu hình CORS của portal.');
+    }
+
+    const payload = await readPayload(response);
+    if (!response.ok) throw apiError(response.status, payload, 'Không thể cập nhật nhân viên.');
+    return mapEmployeeDetail(payload);
   },
 };
 

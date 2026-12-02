@@ -8,9 +8,14 @@ export type Employee = {
   phone: string;
   avatarUrl: string;
   role: 'ADMIN' | 'STAFF' | string;
+  groupId: string;
   groupName: string;
   status: EmployeeStatus;
   createdAt: string;
+};
+
+export type EmployeeDetail = Employee & {
+  iamUserId: string;
 };
 
 export type EmployeePage = {
@@ -32,6 +37,12 @@ export type CreateEmployeeInput = {
   avatarUrl?: string;
 };
 
+export type UpdateEmployeeInput = {
+  fullName: string;
+  phone: string;
+  groupId?: string;
+};
+
 export type EmployeeListQuery = {
   limit: number;
   offset: number;
@@ -42,8 +53,10 @@ export type EmployeeListQuery = {
 
 export interface EmployeeRepository {
   list(query: EmployeeListQuery): Promise<EmployeePage>;
+  getById(id: string): Promise<EmployeeDetail>;
   listAssignableGroups(): Promise<EmployeeGroup[]>;
   create(input: CreateEmployeeInput): Promise<Employee>;
+  update(id: string, input: UpdateEmployeeInput): Promise<EmployeeDetail>;
 }
 
 export function mapEmployee(value: unknown): Employee {
@@ -59,8 +72,18 @@ export function mapEmployee(value: unknown): Employee {
     phone: String(item.phone ?? ''),
     avatarUrl: String(item.avatarUrl ?? ''),
     role: String(item.role ?? ''),
+    groupId: String(item.groupId ?? item.group_id ?? group.id ?? ''),
     groupName: String(item.groupName ?? group.name ?? ''),
     status: item.status === 'active' ? 'active' : 'suspended',
     createdAt: typeof date === 'string' && date ? new Intl.DateTimeFormat('vi-VN').format(new Date(date)) : '—',
+  };
+}
+
+export function mapEmployeeDetail(value: unknown): EmployeeDetail {
+  const item = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+
+  return {
+    ...mapEmployee(value),
+    iamUserId: String(item.iamUserId ?? item.iam_user_id ?? ''),
   };
 }

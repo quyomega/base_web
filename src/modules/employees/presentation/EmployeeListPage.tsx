@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, DataTable, DownloadButton, DropdownField, FilterSelect, ListPageHeading, Modal, Pagination, SearchInput, useToast } from '../../../shared/components';
 import type { DataTableColumn } from '../../../shared/components/DataTable';
 import { iconAssets } from '../../../shared/ui/icons';
-import type { Employee } from '../domain/employee';
+import type { Employee, EmployeeDetail } from '../domain/employee';
 import { portalEmployeeRepository } from '../infrastructure/portal-employee.repository';
 import './employee-list.css';
 
@@ -25,8 +25,11 @@ const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8
 function TruncatedCell({ value }: { value: string }) {
   return <span className="employee-cell-truncate" title={value}>{value}</span>;
 }
-
-const employeeColumns: DataTableColumn<Employee>[] = [
+function createEmployeeColumns(
+  onViewEmployee: (employee: Employee) => void,
+  onEditEmployee: (employee: Employee) => void,
+): DataTableColumn<Employee>[] {
+  return [
   {
     key: 'avatar',
     header: 'Ảnh',
@@ -53,15 +56,20 @@ const employeeColumns: DataTableColumn<Employee>[] = [
     key: 'actions',
     header: 'Thao tác',
     className: 'employee-col-actions',
-    render: () => (
-      <span className="employee-row-actions" aria-hidden="true">
-        <i className="fa-regular fa-eye" />
-        <i className="fa-regular fa-pen-to-square" />
-        <i className="fa-regular fa-ellipsis" />
+    render: (employee) => (
+      <span className="employee-row-actions">
+        <button aria-label={`Xem chi tiết ${employee.name}`} onClick={() => onViewEmployee(employee)} title="Xem chi tiết" type="button">
+          <i className="fa-regular fa-eye" aria-hidden="true" />
+        </button>
+        <button aria-label={`Chỉnh sửa ${employee.name}`} onClick={() => onEditEmployee(employee)} title="Chỉnh sửa" type="button">
+          <i className="fa-regular fa-pen-to-square" aria-hidden="true" />
+        </button>
+        <i className="fa-regular fa-ellipsis" aria-hidden="true" />
       </span>
     ),
   },
-];
+  ];
+}
 
 export function EmployeeListPage() {
   const { showSuccess, showError } = useToast();
@@ -84,6 +92,19 @@ export function EmployeeListPage() {
   const [createLoading, setCreateLoading] = useState(false);
   const [createRequestId, setCreateRequestId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
+  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeDetail | null>(null);
+  const employeeDetailRequestId = useRef(0);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState('');
+  const [editingEmployee, setEditingEmployee] = useState<EmployeeDetail | null>(null);
+  const [editForm, setEditForm] = useState({ fullName: '', phone: '', groupId: '' });
+  const [showEditFieldErrors, setShowEditFieldErrors] = useState(false);
+  const employeeEditRequestId = useRef(0);
 
   useEffect(() => {
     let isCurrentRequest = true;
@@ -114,6 +135,108 @@ export function EmployeeListPage() {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = Math.min(page, pageCount);
   const visibleEmployees = employees;
+  const employeeColumns = createEmployeeColumns(
+    (employee) => { void openEmployeeDetails(employee); },
+    (employee) => { void openEditEmployee(employee); },
+  );
+
+  async function openEmployeeDetails(employee: Employee) {
+    const requestId = ++employeeDetailRequestId.current;
+    setSelectedEmployee(null);
+    setDetailError('');
+    setDetailLoading(true);
+    setDetailOpen(true);
+    try {
+      const assignableGroups = await portalEmployeeRepository.listAssignableGroups();
+      const employeeDetails = await portalEmployeeRepository.getById(employee.id);
+      const group = assignableGroups.find((item) => item.id === employeeDetails.groupId);
+      const result = {
+        ...employeeDetails,
+        groupName: employeeDetails.groupName || group?.name || employee.groupName,
+      };
+      if (employeeDetailRequestId.current === requestId) setSelectedEmployee(result);
+    } catch (reason) {
+      if (employeeDetailRequestId.current !== requestId) return;
+      setDetailError(reason instanceof Error ? reason.message : 'Không thể tải chi tiết nhân viên.');
+    } finally {
+      if (employeeDetailRequestId.current === requestId) setDetailLoading(false);
+    }
+  }
+
+  function closeEmployeeDetails() {
+    employeeDetailRequestId.current += 1;
+    setDetailOpen(false);
+  }
+
+  async function openEditEmployee(employee: Employee) {
+    const requestId = ++employeeEditRequestId.current;
+    setEditingEmployee(null);
+    setEditError('');
+    setShowEditFieldErrors(false);
+    setEditLoading(true);
+    setGroupsLoading(true);
+    setEditOpen(true);
+    try {
+      const assignableGroups = await portalEmployeeRepository.listAssignableGroups();
+      const employeeDetails = await portalEmployeeRepository.getById(employee.id);
+      if (employeeEditRequestId.current !== requestId) return;
+
+      const matchedGroup = assignableGroups.find((group) => group.id === employeeDetails.groupId);
+      const groupName = employeeDetails.groupName || matchedGroup?.name || employee.groupName;
+      const groupsForEdit = employeeDetails.groupId && !matchedGroup
+        ? [...assignableGroups, { id: employeeDetails.groupId, name: groupName || employeeDetails.groupId }]
+        : assignableGroups;
+      setGroups(groupsForEdit);
+      const result = { ...employeeDetails, groupName };
+      setEditingEmployee(result);
+      setEditForm({ fullName: result.name, phone: result.phone, groupId: result.groupId });
+    } catch (reason) {
+      if (employeeEditRequestId.current !== requestId) return;
+      setEditError(reason instanceof Error ? reason.message : 'Không thể tải thông tin nhân viên để chỉnh sửa.');
+    } finally {
+      if (employeeEditRequestId.current === requestId) {
+        setEditLoading(false);
+        setGroupsLoading(false);
+      }
+    }
+  }
+
+  function closeEditModal() {
+    employeeEditRequestId.current += 1;
+    setEditOpen(false);
+    setEditLoading(false);
+    setGroupsLoading(false);
+  }
+
+  async function submitEditEmployee(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingEmployee) return;
+    if (!editForm.fullName.trim() || !phonePattern.test(editForm.phone.trim())) {
+      setShowEditFieldErrors(true);
+      showError('Vui lòng kiểm tra họ tên và số điện thoại.');
+      return;
+    }
+
+    setEditSaving(true);
+    try {
+      const input = {
+        fullName: editForm.fullName.trim(),
+        phone: editForm.phone.trim(),
+        ...(editForm.groupId && editForm.groupId !== editingEmployee.groupId ? { groupId: editForm.groupId } : {}),
+      };
+      await portalEmployeeRepository.update(editingEmployee.id, input);
+      setEditOpen(false);
+      setPage(1);
+      setRefreshKey((current) => current + 1);
+      showSuccess('Đã cập nhật nhân viên thành công.');
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : 'Không thể cập nhật nhân viên.';
+      setEditError(message);
+      showError(message);
+    } finally {
+      setEditSaving(false);
+    }
+  }
 
   function downloadCsv() {
     const rows = [
@@ -293,6 +416,74 @@ export function EmployeeListPage() {
             <Button disabled={createLoading || groupsLoading || groups.length === 0} size="small" type="submit" variant="success">{createLoading ? 'Đang lưu...' : 'Thêm nhân viên'}</Button>
           </footer>
         </form>
+      </Modal>
+
+      <Modal className="employee-create-modal" open={editOpen} onClose={closeEditModal} title="Chỉnh sửa nhân viên">
+        <div className="employee-detail-body">
+          {editLoading && <p className="employee-detail-loading" role="status">Đang tải thông tin nhân viên...</p>}
+          {editError && !editingEmployee && <p className="employee-detail-error" role="alert">{editError}</p>}
+          {editingEmployee && (
+            <form className="content-form employee-create-form employee-edit-form" noValidate onSubmit={(event) => void submitEditEmployee(event)}>
+              <div className="employee-create-avatar">
+                <span className="employee-create-field-label">Ảnh đại diện</span>
+                <div className="employee-create-avatar-preview employee-detail-avatar-preview">
+                  <span className="employee-create-avatar-crop">
+                    <img src={editingEmployee.avatarUrl || iconAssets.adminAvatar} alt={`Ảnh ${editingEmployee.name}`} />
+                  </span>
+                </div>
+                <span className="employee-create-avatar-hint">Định dạng: JPG, PNG</span>
+              </div>
+              <label><span>Họ và tên <i className="employee-required">*</i></span><input aria-invalid={showEditFieldErrors && !editForm.fullName.trim()} className={showEditFieldErrors && !editForm.fullName.trim() ? 'employee-input-invalid' : ''} autoComplete="name" maxLength={120} onChange={(event) => setEditForm((current) => ({ ...current, fullName: event.target.value }))} placeholder="Nhập họ và tên" required value={editForm.fullName} /></label>
+              <label><span>Mã nhân viên</span><input disabled readOnly value={editingEmployee.code || '—'} /></label>
+              <label><span>Email</span><input disabled readOnly value={editingEmployee.email || '—'} /></label>
+              <label><span>Số điện thoại <i className="employee-required">*</i></span><input aria-invalid={showEditFieldErrors && !phonePattern.test(editForm.phone.trim())} className={showEditFieldErrors && !phonePattern.test(editForm.phone.trim()) ? 'employee-input-invalid' : ''} autoComplete="tel" inputMode="tel" onChange={(event) => setEditForm((current) => ({ ...current, phone: event.target.value }))} pattern="^(\\+?84|0)(3|5|7|8|9)[0-9]{8}$" placeholder="Nhập số điện thoại" required value={editForm.phone} /></label>
+              <DropdownField
+                className="employee-edit-group-dropdown"
+                disabled={groupsLoading || groups.length === 0}
+                label="Nhóm quyền"
+                onChange={(value) => setEditForm((current) => ({ ...current, groupId: value }))}
+                options={groups.map((group) => ({ value: group.id, label: group.name }))}
+                placeholder="Chọn nhóm quyền"
+                value={editForm.groupId}
+              />
+              <label><span>Chức vụ</span><input disabled readOnly value={editingEmployee.role === 'ADMIN' ? 'Quản trị viên' : editingEmployee.role === 'STAFF' ? 'Nhân viên' : editingEmployee.role || '—'} /></label>
+              <label><span>Trạng thái</span><input disabled readOnly value={editingEmployee.status === 'active' ? 'Đang hoạt động' : 'Ngừng hoạt động'} /></label>
+              {editError && <div className="employee-create-error" role="alert">{editError}</div>}
+              <footer className="form-actions">
+                <Button disabled={editSaving} onClick={closeEditModal} size="small" type="button">Hủy bỏ</Button>
+                <Button disabled={editSaving || editLoading} size="small" type="submit" variant="success">{editSaving ? 'Đang lưu...' : 'Lưu thay đổi'}</Button>
+              </footer>
+            </form>
+          )}
+        </div>
+      </Modal>
+
+      <Modal className="employee-detail-modal" open={detailOpen} onClose={closeEmployeeDetails} title="Chi tiết nhân viên">
+        <div className="employee-detail-body">
+          {detailLoading && <p className="employee-detail-loading" role="status">Đang tải thông tin nhân viên...</p>}
+          {detailError && <p className="employee-detail-error" role="alert">{detailError}</p>}
+          {selectedEmployee && (
+            <div className="content-form employee-create-form employee-detail-form">
+              <div className="employee-create-avatar">
+                <span className="employee-create-field-label">Ảnh đại diện</span>
+                <div className="employee-create-avatar-preview employee-detail-avatar-preview">
+                  <span className="employee-create-avatar-crop">
+                    <img src={selectedEmployee.avatarUrl || iconAssets.adminAvatar} alt={`Ảnh ${selectedEmployee.name}`} />
+                  </span>
+                </div>
+                <span className="employee-create-avatar-hint">Định dạng: JPG, PNG</span>
+              </div>
+              <label><span>Họ và tên</span><input disabled readOnly value={selectedEmployee.name || '—'} /></label>
+              <label><span>Mã nhân viên</span><input disabled readOnly value={selectedEmployee.code || '—'} /></label>
+              <label><span>Email</span><input disabled readOnly value={selectedEmployee.email || '—'} /></label>
+              <label><span>Số điện thoại</span><input disabled readOnly value={selectedEmployee.phone || '—'} /></label>
+              <label><span>Nhóm quyền</span><input disabled readOnly value={selectedEmployee.groupName || (selectedEmployee.groupId ? 'Không tìm thấy tên nhóm quyền' : 'Chưa được gán nhóm quyền')} /></label>
+              <label><span>Trạng thái</span><input disabled readOnly value={selectedEmployee.status === 'active' ? 'Đang hoạt động' : 'Ngừng hoạt động'} /></label>
+              <label><span>Chức vụ</span><input disabled readOnly value={selectedEmployee.role === 'ADMIN' ? 'Quản trị viên' : selectedEmployee.role === 'STAFF' ? 'Nhân viên' : selectedEmployee.role || '—'} /></label>
+              <label><span>Ngày tạo</span><input disabled readOnly value={selectedEmployee.createdAt || '—'} /></label>
+            </div>
+          )}
+        </div>
       </Modal>
     </div>
   );
