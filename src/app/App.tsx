@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { LoginPage } from '../modules/auth';
 import type { AuthSession } from '../modules/auth';
 import { EmployeeListPage } from '../modules/employees';
+import { PermissionGroupListPage } from '../modules/groups';
 import { authUseCases } from './composition';
 import { AppBreadcrumbs, AppFooter, AppHeader, AppSidebar, PageContentLayout, useToast } from '../shared/components';
 
@@ -93,6 +94,8 @@ export function AdminShell({ session, onLogout }: { session: AuthSession; onLogo
     : null;
   const pageContent = activePage === 'Danh sách nhân viên'
     ? <EmployeeListPage />
+    : activePage === 'Quản lý nhóm quyền'
+      ? <PermissionGroupListPage />
     : activePage !== 'Tổng quan'
       ? (
         <section className="placeholder-page">

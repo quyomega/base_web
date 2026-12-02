@@ -1,5 +1,5 @@
 .app-modal.confirm-dialog {
-  width: min(400px, calc(100vw - 32px));
+  width: min(450px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
   overflow: hidden;
   border-radius: 10px;
@@ -44,21 +44,15 @@
   text-align: center;
 }
 
-.confirm-dialog__copy h2 {
+.confirm-dialog__copy-title {
   width: 100%;
   margin: 0;
-  color: #494968;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
+  color: var(--grey9);
 }
 
 .confirm-dialog__message {
   width: 100%;
-  color: #7e8299;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 23px;
+  color: var(--grey7);
 }
 
 .confirm-dialog__message p {

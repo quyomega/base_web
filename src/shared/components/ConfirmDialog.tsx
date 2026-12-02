@@ -35,8 +35,8 @@ export function ConfirmDialog({
         <div className="confirm-dialog__main">
           <img alt="" aria-hidden="true" className="confirm-dialog__illustration" src={imageAssets.deleteIllustration} />
           <div className="confirm-dialog__copy">
-            <h2>{title}</h2>
-            <div className="confirm-dialog__message">{message}</div>
+            <div className="confirm-dialog__copy-title text16_600">{title}</div>
+            <div className="confirm-dialog__message text14_400">{message}</div>
           </div>
         </div>
         <div className="confirm-dialog__footer">
