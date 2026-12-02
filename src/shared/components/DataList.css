@@ -80,6 +80,7 @@
 }
 .data-table-frame {
   width: 100%;
+  overflow: hidden;
   border: 1px solid var(--grey4);
   border-radius: 10px;
   background: var(--whiteMain);

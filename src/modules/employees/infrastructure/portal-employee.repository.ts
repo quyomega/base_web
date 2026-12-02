@@ -139,6 +139,53 @@ export const portalEmployeeRepository: EmployeeRepository = {
     return mapEmployeeDetail(payload);
   },
 
+  async updateStatus(id: string, status: 'active' | 'suspended'): Promise<EmployeeDetail> {
+    if (!portalApiBaseUrl) throw new Error('Thiếu PORTAL_BASE_URL trong file .env.');
+
+    let response: Response;
+    try {
+      response = await fetch(`${portalApiBaseUrl}/api/v1/admin/employees/${encodeURIComponent(id)}/status`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-ICORP-Session': '1',
+        },
+        body: JSON.stringify({ status }),
+      });
+    } catch {
+      throw new Error('Không kết nối được Energy API. Hãy kiểm tra kết nối và cấu hình CORS của portal.');
+    }
+
+    const payload = await readPayload(response);
+    if (!response.ok) throw apiError(response.status, payload, 'Không thể cập nhật trạng thái nhân viên.');
+    return mapEmployeeDetail(payload);
+  },
+
+  async resetPassword(id: string, password: string): Promise<void> {
+    if (!portalApiBaseUrl) throw new Error('Thiếu PORTAL_BASE_URL trong file .env.');
+
+    let response: Response;
+    try {
+      response = await fetch(`${portalApiBaseUrl}/api/v1/admin/employees/${encodeURIComponent(id)}/password`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-ICORP-Session': '1',
+        },
+        body: JSON.stringify({ password }),
+      });
+    } catch {
+      throw new Error('Không kết nối được Energy API. Hãy kiểm tra kết nối và cấu hình CORS của portal.');
+    }
+
+    const payload = await readPayload(response);
+    if (!response.ok) throw apiError(response.status, payload, 'Không thể đặt lại mật khẩu nhân viên.');
+  },
+
   async delete(id: string): Promise<void> {
     if (!portalApiBaseUrl) throw new Error('Thiếu PORTAL_BASE_URL trong file .env.');
 

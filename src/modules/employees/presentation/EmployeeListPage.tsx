@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Button, ConfirmDialog, DataTable, DownloadButton, DropdownField, FilterSelect, ListPageHeading, Modal, Pagination, SearchInput, TableRowActions, useToast } from '../../../shared/components';
+import { Button, ColumnSettingsPopover, ConfirmDialog, DataTable, DownloadButton, DropdownField, FilterSelect, ListPageHeading, Modal, Pagination, SearchInput, StatusChip, TableFilterPopover, TableRowActions, useToast } from '../../../shared/components';
+import type { TableColumnOption } from '../../../shared/components/TableControls';
 import type { DataTableColumn } from '../../../shared/components/DataTable';
 import { iconAssets } from '../../../shared/ui/icons';
 import type { Employee, EmployeeDetail } from '../domain/employee';
@@ -21,14 +22,18 @@ const statusOptions = [
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^(\+?84|0)(3|5|7|8|9)[0-9]{8}$/;
 const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,128}$/;
+const defaultEmployeeColumnKeys = ['avatar', 'code', 'name', 'email', 'phone', 'role', 'status', 'createdAt', 'actions'];
 
 function TruncatedCell({ value }: { value: string }) {
   return <span className="employee-cell-truncate" title={value}>{value}</span>;
 }
 function createEmployeeColumns(
   onViewEmployee: (employee: Employee) => void,
+  onToggleEmployeeStatus: (employee: Employee) => void,
   onEditEmployee: (employee: Employee) => void,
+  onResetEmployeePassword: (employee: Employee) => void,
   onDeleteEmployee: (employee: Employee) => void,
+  isStatusUpdating: (employee: Employee) => boolean,
 ): DataTableColumn<Employee>[] {
   return [
   {
@@ -47,9 +52,9 @@ function createEmployeeColumns(
     header: 'Trạng thái',
     className: 'employee-col-status',
     render: (employee) => (
-      <span className={`employee-status employee-status--${employee.status}`} title={employee.status === 'active' ? 'Đang hoạt động' : 'Ngừng hoạt động'}>
+      <StatusChip tone={employee.status === 'active' ? 'success' : 'neutral'} title={employee.status === 'active' ? 'Đang hoạt động' : 'Ngừng hoạt động'}>
         {employee.status === 'active' ? 'Đang hoạt động' : 'Ngừng hoạt động'}
-      </span>
+      </StatusChip>
     ),
   },
   { key: 'createdAt', header: 'Ngày tạo', className: 'employee-col-date', render: (employee) => <TruncatedCell value={employee.createdAt} /> },
@@ -66,10 +71,23 @@ function createEmployeeColumns(
           onSelect: () => onViewEmployee(employee),
         },
         {
+          key: 'status',
+          label: employee.status === 'active' ? 'Ngừng hoạt động' : 'Khôi phục hoạt động',
+          icon: <i className={`fa-regular ${employee.status === 'active' ? 'fa-square' : 'fa-play'}`} aria-hidden="true" />,
+          onSelect: () => onToggleEmployeeStatus(employee),
+          disabled: isStatusUpdating(employee),
+        },
+        {
           key: 'edit',
           label: 'Chỉnh sửa',
           icon: <i className="fa-regular fa-pen-to-square" aria-hidden="true" />,
           onSelect: () => onEditEmployee(employee),
+        },
+        {
+          key: 'reset-password',
+          label: 'Đặt lại mật khẩu',
+          icon: <i className="fa-regular fa-key" aria-hidden="true" />,
+          onSelect: () => onResetEmployeePassword(employee),
         },
         {
           key: 'delete',
@@ -88,6 +106,8 @@ export function EmployeeListPage() {
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
+  const [employeeColumnOrder, setEmployeeColumnOrder] = useState(defaultEmployeeColumnKeys);
+  const [visibleEmployeeColumnKeys, setVisibleEmployeeColumnKeys] = useState(defaultEmployeeColumnKeys);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -120,6 +140,12 @@ export function EmployeeListPage() {
   const [deleteTarget, setDeleteTarget] = useState<Employee | null>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [statusUpdatingId, setStatusUpdatingId] = useState<string | null>(null);
+  const [resetTarget, setResetTarget] = useState<Employee | null>(null);
+  const [resetForm, setResetForm] = useState({ password: '', confirmPassword: '' });
+  const [resetSaving, setResetSaving] = useState(false);
+  const [resetError, setResetError] = useState('');
+  const [showResetFieldErrors, setShowResetFieldErrors] = useState(false);
 
   useEffect(() => {
     let isCurrentRequest = true;
@@ -150,11 +176,20 @@ export function EmployeeListPage() {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = Math.min(page, pageCount);
   const visibleEmployees = employees;
-  const employeeColumns = createEmployeeColumns(
+  const allEmployeeColumns = createEmployeeColumns(
     (employee) => { void openEmployeeDetails(employee); },
+    (employee) => { void toggleEmployeeStatus(employee); },
     (employee) => { void openEditEmployee(employee); },
+    (employee) => { openResetPassword(employee); },
     (employee) => { setDeleteTarget(employee); setDeleteError(''); },
+    (employee) => statusUpdatingId === employee.id,
   );
+  const columnOptions: TableColumnOption[] = allEmployeeColumns.map(({ key, header }) => ({ key, label: header }));
+  const visibleColumnSet = new Set(visibleEmployeeColumnKeys);
+  const employeeColumns = employeeColumnOrder.flatMap((key) => {
+    const column = allEmployeeColumns.find((item) => item.key === key);
+    return column && visibleColumnSet.has(key) ? [column] : [];
+  });
 
   async function openEmployeeDetails(employee: Employee) {
     const requestId = ++employeeDetailRequestId.current;
@@ -273,6 +308,61 @@ export function EmployeeListPage() {
     }
   }
 
+  async function toggleEmployeeStatus(employee: Employee) {
+    const nextStatus = employee.status === 'active' ? 'suspended' : 'active';
+    setStatusUpdatingId(employee.id);
+    try {
+      await portalEmployeeRepository.updateStatus(employee.id, nextStatus);
+      showSuccess(nextStatus === 'suspended' ? 'Đã ngừng hoạt động nhân viên.' : 'Đã khôi phục hoạt động nhân viên.');
+      setRefreshKey((current) => current + 1);
+    } catch (reason) {
+      showError(reason instanceof Error ? reason.message : 'Không thể cập nhật trạng thái nhân viên.');
+    } finally {
+      setStatusUpdatingId(null);
+    }
+  }
+
+  function openResetPassword(employee: Employee) {
+    setResetTarget(employee);
+    setResetForm({ password: '', confirmPassword: '' });
+    setResetError('');
+    setShowResetFieldErrors(false);
+  }
+
+  function closeResetPassword() {
+    if (resetSaving) return;
+    setResetTarget(null);
+    setResetForm({ password: '', confirmPassword: '' });
+    setResetError('');
+  }
+
+  async function submitResetPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!resetTarget) return;
+    if (!passwordPattern.test(resetForm.password) || resetForm.password !== resetForm.confirmPassword) {
+      setShowResetFieldErrors(true);
+      setResetError(resetForm.password !== resetForm.confirmPassword
+        ? 'Mật khẩu xác nhận không khớp.'
+        : 'Mật khẩu cần có ít nhất 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.');
+      return;
+    }
+
+    setResetSaving(true);
+    setResetError('');
+    try {
+      await portalEmployeeRepository.resetPassword(resetTarget.id, resetForm.password);
+      setResetTarget(null);
+      setResetForm({ password: '', confirmPassword: '' });
+      showSuccess('Đã đặt lại mật khẩu nhân viên.');
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : 'Không thể đặt lại mật khẩu nhân viên.';
+      setResetError(message);
+      showError(message);
+    } finally {
+      setResetSaving(false);
+    }
+  }
+
   function downloadCsv() {
     const rows = [
       ['Mã nhân viên', 'Tên nhân viên', 'Email', 'Số điện thoại', 'Nhóm quyền', 'Trạng thái', 'Ngày tạo'],
@@ -378,8 +468,33 @@ export function EmployeeListPage() {
               value={query}
             />
           </div>
-          <FilterSelect label="Vai trò" onChange={(value) => { setRoleFilter(value); setPage(1); }} options={roleOptions} value={roleFilter} />
-          <FilterSelect label="Trạng thái" onChange={(value) => { setStatusFilter(value as 'all' | 'active' | 'suspended'); setPage(1); }} options={statusOptions} value={statusFilter} />
+          <FilterSelect className="employee-quick-filter" label="Vai trò" onChange={(value) => { setRoleFilter(value); setPage(1); }} options={roleOptions} value={roleFilter} />
+          <FilterSelect className="employee-quick-filter" label="Trạng thái" onChange={(value) => { setStatusFilter(value as 'all' | 'active' | 'suspended'); setPage(1); }} options={statusOptions} value={statusFilter} />
+          <div className="employee-list-filter-actions">
+            <TableFilterPopover>
+              <div className="employee-filter-popover-fields">
+                <div className="employee-filter-popover-search">
+                  <SearchInput
+                    label="Tìm trong bộ lọc nhân viên"
+                    onChange={(value) => { setQuery(value); setPage(1); }}
+                    placeholder="Theo mã nhân viên, tên, email, số điện thoại..."
+                    value={query}
+                  />
+                </div>
+                <FilterSelect label="Vai trò" onChange={(value) => { setRoleFilter(value); setPage(1); }} options={roleOptions} value={roleFilter} />
+                <FilterSelect label="Trạng thái" onChange={(value) => { setStatusFilter(value as 'all' | 'active' | 'suspended'); setPage(1); }} options={statusOptions} value={statusFilter} />
+              </div>
+            </TableFilterPopover>
+            <ColumnSettingsPopover
+              columns={columnOptions}
+              onSave={({ order, visibleKeys }) => {
+                setEmployeeColumnOrder(order);
+                setVisibleEmployeeColumnKeys(visibleKeys);
+              }}
+              order={employeeColumnOrder}
+              visibleKeys={visibleEmployeeColumnKeys}
+            />
+          </div>
         </div>
 
         <DataTable
@@ -424,6 +539,50 @@ export function EmployeeListPage() {
         )}
         onConfirm={confirmDeleteEmployee}
       />
+
+      <Modal className="employee-create-modal" open={Boolean(resetTarget)} onClose={closeResetPassword} title="Đặt lại mật khẩu">
+        <form className="content-form employee-create-form employee-reset-password-form" noValidate onSubmit={(event) => void submitResetPassword(event)}>
+          <p className="employee-reset-password-note">
+            Đặt mật khẩu mới cho <strong>{resetTarget?.name}</strong>. Thao tác này sẽ ảnh hưởng các phiên đăng nhập hiện tại.
+          </p>
+          <label>
+            <span>Mật khẩu mới <i className="employee-required">*</i></span>
+            <input
+              aria-invalid={showResetFieldErrors && !passwordPattern.test(resetForm.password)}
+              autoComplete="new-password"
+              className={showResetFieldErrors && !passwordPattern.test(resetForm.password) ? 'employee-input-invalid' : ''}
+              maxLength={128}
+              onChange={(event) => { setResetForm((current) => ({ ...current, password: event.target.value })); setResetError(''); }}
+              pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,128}$"
+              placeholder="Nhập mật khẩu mới"
+              required
+              type="password"
+              value={resetForm.password}
+            />
+          </label>
+          <label>
+            <span>Xác nhận mật khẩu mới <i className="employee-required">*</i></span>
+            <input
+              aria-invalid={showResetFieldErrors && resetForm.password !== resetForm.confirmPassword}
+              autoComplete="new-password"
+              className={showResetFieldErrors && resetForm.password !== resetForm.confirmPassword ? 'employee-input-invalid' : ''}
+              maxLength={128}
+              onChange={(event) => { setResetForm((current) => ({ ...current, confirmPassword: event.target.value })); setResetError(''); }}
+              placeholder="Nhập lại mật khẩu mới"
+              required
+              type="password"
+              value={resetForm.confirmPassword}
+            />
+          </label>
+          {resetError && <div className="employee-create-error" role="alert">{resetError}</div>}
+          <footer className="form-actions">
+            <Button disabled={resetSaving} onClick={closeResetPassword} size="small" type="button">Hủy bỏ</Button>
+            <Button disabled={resetSaving} size="small" type="submit" variant="success">
+              {resetSaving ? 'Đang đặt lại...' : 'Đặt lại mật khẩu'}
+            </Button>
+          </footer>
+        </form>
+      </Modal>
 
       <Modal className="employee-create-modal" open={createOpen} onClose={() => setCreateOpen(false)} title="Thêm mới nhân viên">
         <form className="content-form employee-create-form" noValidate onSubmit={(event) => void submitCreateEmployee(event)}>

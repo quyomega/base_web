@@ -1,0 +1,22 @@
+.status-chip {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  padding: 4px 7px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.status-chip--success {
+  background: #e6ffdb;
+  color: #1ba05c;
+}
+
+.status-chip--neutral {
+  background: #eef1fa;
+  color: #7e8299;
+}

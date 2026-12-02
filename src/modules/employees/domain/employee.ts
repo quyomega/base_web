@@ -57,6 +57,8 @@ export interface EmployeeRepository {
   listAssignableGroups(): Promise<EmployeeGroup[]>;
   create(input: CreateEmployeeInput): Promise<Employee>;
   update(id: string, input: UpdateEmployeeInput): Promise<EmployeeDetail>;
+  updateStatus(id: string, status: EmployeeStatus): Promise<EmployeeDetail>;
+  resetPassword(id: string, password: string): Promise<void>;
   delete(id: string): Promise<void>;
 }
 

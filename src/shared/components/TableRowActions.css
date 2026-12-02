@@ -58,21 +58,25 @@
 }
 
 .table-row-actions__overflow {
-  position: relative;
   display: flex;
 }
 
 .table-row-actions__menu {
-  position: absolute;
-  z-index: 10;
-  top: calc(100% + 4px);
-  right: 0;
-  min-width: 160px;
+  position: fixed;
+  z-index: 1200;
+  display: flex;
+  width: 200px;
+  max-width: calc(100vw - 16px);
+  flex-direction: column;
   padding: 4px;
   border: 1px solid var(--grey4);
   border-radius: 7px;
   background: var(--whiteMain);
   box-shadow: 0 8px 24px rgb(24 39 75 / 12%);
+}
+
+.table-row-actions__menu--above {
+  transform: translateY(-100%);
 }
 
 .table-row-actions__menu-item {
