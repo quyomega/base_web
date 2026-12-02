@@ -1,4 +1,4 @@
-import type { CreateEmployeeInput, EmployeeDetail, EmployeeGroup, EmployeeListQuery, EmployeePage, EmployeeRepository, UpdateEmployeeInput } from '../domain/employee';
+import type { CreateEmployeeInput, EmployeeDetail, EmployeeGroup, EmployeePage, EmployeeRepository, UpdateEmployeeInput } from '../domain/employee';
 import { mapEmployee, mapEmployeeDetail } from '../domain/employee';
 
 const configuredPortalApiBaseUrl = import.meta.env.PORTAL_BASE_URL?.replace(/\/$/, '');
@@ -137,6 +137,24 @@ export const portalEmployeeRepository: EmployeeRepository = {
     const payload = await readPayload(response);
     if (!response.ok) throw apiError(response.status, payload, 'Không thể cập nhật nhân viên.');
     return mapEmployeeDetail(payload);
+  },
+
+  async delete(id: string): Promise<void> {
+    if (!portalApiBaseUrl) throw new Error('Thiếu PORTAL_BASE_URL trong file .env.');
+
+    let response: Response;
+    try {
+      response = await fetch(`${portalApiBaseUrl}/api/v1/admin/employees/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: { Accept: 'application/json', 'X-ICORP-Session': '1' },
+      });
+    } catch {
+      throw new Error('Không kết nối được Energy API. Hãy kiểm tra kết nối và cấu hình CORS của portal.');
+    }
+
+    const payload = await readPayload(response);
+    if (!response.ok) throw apiError(response.status, payload, 'Không thể xóa nhân viên.');
   },
 };
 

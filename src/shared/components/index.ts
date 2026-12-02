@@ -1,6 +1,7 @@
 export { Button, DownloadButton, IconButton } from './Buttons';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Buttons';
 export { Modal } from './Modal';
+export { ConfirmDialog } from './ConfirmDialog';
 export { ToastProvider, useToast } from './Toast';
 export { AppHeader } from './AppHeader';
 export { AppBreadcrumbs } from './AppBreadcrumbs';
@@ -14,5 +15,7 @@ export { DropdownField } from './DropdownField';
 export type { DropdownOption } from './DropdownField';
 export { DataTable } from './DataTable';
 export type { DataTableColumn, DataTableHeaderGroup } from './DataTable';
+export { TableRowActions } from './TableRowActions';
+export type { TableRowAction } from './TableRowActions';
 export { Pagination } from './Pagination';
 export { PageContentLayout } from './PageContentLayout';

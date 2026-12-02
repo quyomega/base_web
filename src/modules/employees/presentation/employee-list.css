@@ -344,41 +344,6 @@
   }
 }
 
-.employee-row-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--grey7);
-}
-
-.employee-row-actions > button {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  place-items: center;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.employee-row-actions > button:hover,
-.employee-row-actions > button:focus-visible {
-  color: var(--blue);
-}
-
-.employee-row-actions i {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  place-items: center;
-  font-size: 15px;
-  line-height: 24px;
-}
-
 .app-modal.employee-detail-modal {
   width: min(800px, calc(100vw - 32px));
 }

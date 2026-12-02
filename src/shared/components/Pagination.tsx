@@ -1,6 +1,6 @@
 import './DataList.css';
-import angleLeft from '../../assets/icons/pagination-angle-left.svg';
-import angleRight from '../../assets/icons/pagination-angle-right.svg';
+import angleLeft from '../../assets/icons/ic_pagination_angle_left.svg';
+import angleRight from '../../assets/icons/ic_pagination_angle_right.svg';
 
 export function Pagination({
   page,

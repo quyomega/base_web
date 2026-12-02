@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Button, DataTable, DownloadButton, DropdownField, FilterSelect, ListPageHeading, Modal, Pagination, SearchInput, useToast } from '../../../shared/components';
+import { Button, ConfirmDialog, DataTable, DownloadButton, DropdownField, FilterSelect, ListPageHeading, Modal, Pagination, SearchInput, TableRowActions, useToast } from '../../../shared/components';
 import type { DataTableColumn } from '../../../shared/components/DataTable';
 import { iconAssets } from '../../../shared/ui/icons';
 import type { Employee, EmployeeDetail } from '../domain/employee';
@@ -28,6 +28,7 @@ function TruncatedCell({ value }: { value: string }) {
 function createEmployeeColumns(
   onViewEmployee: (employee: Employee) => void,
   onEditEmployee: (employee: Employee) => void,
+  onDeleteEmployee: (employee: Employee) => void,
 ): DataTableColumn<Employee>[] {
   return [
   {
@@ -57,15 +58,26 @@ function createEmployeeColumns(
     header: 'Thao tác',
     className: 'employee-col-actions',
     render: (employee) => (
-      <span className="employee-row-actions">
-        <button aria-label={`Xem chi tiết ${employee.name}`} onClick={() => onViewEmployee(employee)} title="Xem chi tiết" type="button">
-          <i className="fa-regular fa-eye" aria-hidden="true" />
-        </button>
-        <button aria-label={`Chỉnh sửa ${employee.name}`} onClick={() => onEditEmployee(employee)} title="Chỉnh sửa" type="button">
-          <i className="fa-regular fa-pen-to-square" aria-hidden="true" />
-        </button>
-        <i className="fa-regular fa-ellipsis" aria-hidden="true" />
-      </span>
+      <TableRowActions actions={[
+        {
+          key: 'view',
+          label: 'Xem chi tiết',
+          icon: <i className="fa-regular fa-eye" aria-hidden="true" />,
+          onSelect: () => onViewEmployee(employee),
+        },
+        {
+          key: 'edit',
+          label: 'Chỉnh sửa',
+          icon: <i className="fa-regular fa-pen-to-square" aria-hidden="true" />,
+          onSelect: () => onEditEmployee(employee),
+        },
+        {
+          key: 'delete',
+          label: 'Xóa nhân viên',
+          icon: <i className="fa-regular fa-trash-can" aria-hidden="true" />,
+          onSelect: () => onDeleteEmployee(employee),
+        },
+      ]} />
     ),
   },
   ];
@@ -105,6 +117,9 @@ export function EmployeeListPage() {
   const [editForm, setEditForm] = useState({ fullName: '', phone: '', groupId: '' });
   const [showEditFieldErrors, setShowEditFieldErrors] = useState(false);
   const employeeEditRequestId = useRef(0);
+  const [deleteTarget, setDeleteTarget] = useState<Employee | null>(null);
+  const [deleteSaving, setDeleteSaving] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     let isCurrentRequest = true;
@@ -138,6 +153,7 @@ export function EmployeeListPage() {
   const employeeColumns = createEmployeeColumns(
     (employee) => { void openEmployeeDetails(employee); },
     (employee) => { void openEditEmployee(employee); },
+    (employee) => { setDeleteTarget(employee); setDeleteError(''); },
   );
 
   async function openEmployeeDetails(employee: Employee) {
@@ -235,6 +251,25 @@ export function EmployeeListPage() {
       showError(message);
     } finally {
       setEditSaving(false);
+    }
+  }
+
+  async function confirmDeleteEmployee() {
+    if (!deleteTarget) return;
+    setDeleteSaving(true);
+    setDeleteError('');
+    try {
+      await portalEmployeeRepository.delete(deleteTarget.id);
+      setDeleteTarget(null);
+      showSuccess('Đã xóa nhân viên thành công.');
+      if (employees.length === 1 && page > 1) setPage((current) => Math.max(1, current - 1));
+      else setRefreshKey((current) => current + 1);
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : 'Không thể xóa nhân viên.';
+      setDeleteError(message);
+      showError(message);
+    } finally {
+      setDeleteSaving(false);
     }
   }
 
@@ -367,6 +402,28 @@ export function EmployeeListPage() {
           totalItems={total}
         />
       </section>
+
+      <ConfirmDialog
+        cancelLabel="Bỏ qua"
+        confirmLabel="Xóa"
+        confirmVariant="danger"
+        loading={deleteSaving}
+        open={Boolean(deleteTarget)}
+        onClose={() => {
+          setDeleteTarget(null);
+          setDeleteError('');
+        }}
+        title="Xóa nhân viên"
+        message={(
+          <>
+            <p>
+              Bạn có chắc muốn xóa nhân viên <strong>{deleteTarget?.name}</strong> không?
+            </p>
+            {deleteError && <div className="employee-create-error" role="alert">{deleteError}</div>}
+          </>
+        )}
+        onConfirm={confirmDeleteEmployee}
+      />
 
       <Modal className="employee-create-modal" open={createOpen} onClose={() => setCreateOpen(false)} title="Thêm mới nhân viên">
         <form className="content-form employee-create-form" noValidate onSubmit={(event) => void submitCreateEmployee(event)}>

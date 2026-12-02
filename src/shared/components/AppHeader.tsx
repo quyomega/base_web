@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { iconAssets } from '../ui/icons';
+import { imageAssets } from '../ui/image';
 import './AppHeader.css';
 
 type AppHeaderProps = {
@@ -13,7 +14,7 @@ export function AppHeader({ user, onLogout }: AppHeaderProps) {
   return (
     <header className="topbar d-flex align-items-center">
       <div className="topbar-brand" aria-label="Vina Green">
-        <img src={iconAssets.vinaGreenLogo} alt="Vina Green" />
+        <img src={imageAssets.logo} alt="Vina Green" />
       </div>
       <div className="topbar-actions d-flex align-items-center">
         <button className="header-icon-button" type="button" aria-label="Ứng dụng">

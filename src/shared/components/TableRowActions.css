@@ -1,0 +1,109 @@
+.table-row-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--grey7);
+}
+
+.table-row-actions__button {
+  position: relative;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.table-row-actions__tooltip {
+  position: fixed;
+  z-index: 10000;
+  width: max-content;
+  max-width: 220px;
+  border: 1px solid var(--grey3);
+  border-radius: 4px;
+  padding: 11px 13px;
+  background: var(--whiteMain);
+  box-shadow: 0 3px 12px rgb(24 39 75 / 14%);
+  color: var(--grey7);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+}
+
+.table-row-actions__button:hover,
+.table-row-actions__button:focus-visible {
+  background: var(--grey2);
+  color: var(--blue);
+}
+
+.table-row-actions__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.table-row-actions__button i {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.table-row-actions__overflow {
+  position: relative;
+  display: flex;
+}
+
+.table-row-actions__menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--grey4);
+  border-radius: 7px;
+  background: var(--whiteMain);
+  box-shadow: 0 8px 24px rgb(24 39 75 / 12%);
+}
+
+.table-row-actions__menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 4px;
+  padding: 8px 9px;
+  background: transparent;
+  color: var(--grey9);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.table-row-actions__menu-item:hover,
+.table-row-actions__menu-item:focus-visible {
+  background: var(--grey2);
+}
+
+.table-row-actions__menu-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.table-row-actions__menu-icon {
+  display: grid;
+  width: 16px;
+  flex: none;
+  place-items: center;
+  color: var(--grey7);
+}
